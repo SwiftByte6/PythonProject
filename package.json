@@ -9,12 +9,20 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@liveblocks/client": "^3.17.0",
+    "@liveblocks/react": "^3.17.0",
+    "@supabase/supabase-js": "^2.102.1",
+    "fabric": "^7.2.0",
     "next": "16.2.2",
     "react": "19.2.4",
-    "react-dom": "19.2.4"
+    "react-calendar": "^6.0.1",
+    "react-dom": "19.2.4",
+    "react-icons": "^5.6.0",
+    "tldraw": "^4.5.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
+    "@types/node": "25.5.2",
     "eslint": "^9",
     "eslint-config-next": "16.2.2",
     "tailwindcss": "^4"
