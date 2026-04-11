@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const navItems = [
-  { icon: "🏠", label: "Today", href: "/dashboard/today" },
+  { icon: "🏠", label: "Home", href: "/dashboard" },
+  { icon: "🗓️", label: "Today", href: "/dashboard/today" },
   { icon: "📋", label: "Tasks", href: "/dashboard/tasks" },
   { icon: "🎯", label: "Goals", href: "/dashboard/goals" },
   { icon: "👥", label: "Collab", href: "/dashboard/collab" },
@@ -31,7 +32,7 @@ export default function Sidebar() {
 
       {/* Nav items */}
       {navItems.map((item) => {
-        const isActive = pathname === item.href || (item.href === "/dashboard/today" && pathname === "/dashboard");
+        const isActive = pathname === item.href;
         return (
           <div key={item.href} className="group relative">
             <Link
