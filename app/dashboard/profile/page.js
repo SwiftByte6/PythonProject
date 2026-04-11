@@ -3,14 +3,36 @@
 import GlassCard from "@/components/GlassCard";
 import CalendarCard from "@/components/CalendarCard";
 import ProgressChart from "@/components/ProgressChart";
+import { supabase } from "@/lib/supabaseClient";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 export default function ProfilePage() {
+   const router = useRouter();
+   const [logoutLoading, setLogoutLoading] = useState(false);
+   const [logoutError, setLogoutError] = useState("");
+
   const stats = [
     { label: "Tasks Completed", value: "124", icon: "✅", color: "from-emerald-500 to-teal-400" },
     { label: "Active Goals", value: "8", icon: "🎯", color: "from-violet-500 to-indigo-400" },
     { label: "Focus Hours", value: "48h", icon: "⏱️", color: "from-blue-500 to-sky-400" },
     { label: "Day Streak", value: "12", icon: "🔥", color: "from-orange-500 to-amber-400" },
   ];
+
+   const handleLogout = async () => {
+      setLogoutLoading(true);
+      setLogoutError("");
+
+      const { error } = await supabase.auth.signOut();
+
+      if (error) {
+         setLogoutError(error.message || "Unable to logout right now.");
+         setLogoutLoading(false);
+         return;
+      }
+
+      router.replace("/login");
+   };
 
   return (
     <div className="flex flex-col gap-8 animate-fade-in pb-10">
@@ -35,11 +57,25 @@ export default function ProfilePage() {
                      <p className="text-violet-400 font-bold tracking-widest uppercase text-xs mt-1">Lvl 24 • Digital Architect</p>
                   </div>
                </div>
-               <div className="flex gap-3 pb-2">
-                  <button className="btn-primary !py-2.5 !px-6 text-sm">Edit Profile</button>
-                  <button className="btn-ghost !py-2.5 !px-6 text-sm border-white/10">Share</button>
+                      <div className="flex gap-3 pb-2">
+                           <button className="btn-primary py-2.5! px-6! text-sm">Edit Profile</button>
+                           <button className="btn-ghost py-2.5! px-6! text-sm border-white/10">Share</button>
+                           <button
+                              type="button"
+                              onClick={handleLogout}
+                              disabled={logoutLoading}
+                              className="btn-ghost py-2.5! px-6! text-sm border-red-400/30 text-red-200 hover:bg-red-500/20 disabled:opacity-60"
+                           >
+                              {logoutLoading ? "Logging out..." : "Logout"}
+                           </button>
                </div>
             </div>
+
+                  {logoutError ? (
+                     <p className="-mt-3 mb-4 rounded-lg border border-red-300/20 bg-red-500/15 px-3 py-2 text-sm text-red-100">
+                        {logoutError}
+                     </p>
+                  ) : null}
             
             <p className="text-slate-400 max-w-2xl leading-relaxed -mt-4 font-medium italic">
                "Building digital worlds where aesthetics meets utility. Currently focused on mastering glassmorphism and real-time collaboration systems in the animeverse."

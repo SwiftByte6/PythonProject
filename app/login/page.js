@@ -2,138 +2,198 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { supabase } from "../../lib/supabaseClient";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [isSignup, setIsSignup] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [name, setName] = useState("");
+  const [rememberMe, setRememberMe] = useState(false);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [socialLoading, setSocialLoading] = useState(false);
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    router.push("/dashboard");
+  const hasSupabaseConfig = useMemo(() => {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+    const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
+
+    return Boolean(
+      url &&
+      anon &&
+      !url.includes("placeholder-url") &&
+      !anon.includes("placeholder-anon-key")
+    );
+  }, []);
+
+  useEffect(() => {
+    const restoreSession = async () => {
+      const { data } = await supabase.auth.getSession();
+      if (data.session) {
+        router.replace("/dashboard");
+        return;
+      }
+
+      const rememberedEmail = localStorage.getItem("collab_remembered_email");
+      if (rememberedEmail) {
+        setEmail(rememberedEmail);
+        setRememberMe(true);
+      }
+    };
+
+    restoreSession();
+  }, [router]);
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setLoading(true);
+    setError("");
+
+    if (!hasSupabaseConfig) {
+      setError("Supabase auth is not configured. Add your env keys first.");
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+
+      if (signInError) {
+        throw signInError;
+      }
+
+      if (rememberMe) {
+        localStorage.setItem("collab_remembered_email", email.trim());
+      } else {
+        localStorage.removeItem("collab_remembered_email");
+      }
+
+      router.push("/dashboard");
+    } catch (loginError) {
+      setError(loginError.message || "Unable to sign in right now.");
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleAuth = async () => {
+    setSocialLoading(true);
+    setError("");
+
+    if (!hasSupabaseConfig) {
+      setError("Google auth needs Supabase keys in your .env.local file.");
+      setSocialLoading(false);
+      return;
+    }
+
+    const { error: oauthError } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: `${window.location.origin}/dashboard`,
+      },
+    });
+
+    if (oauthError) {
+      setError(oauthError.message || "Google auth failed. Please try again.");
+      setSocialLoading(false);
+    }
   };
 
   return (
-    <div className="relative h-screen w-full flex items-center justify-center overflow-hidden font-sans">
-      {/* Anime background */}
-      <div className="anime-bg" />
+    <main
+      className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-8 text-white"
+      style={{
+        backgroundImage:
+          "linear-gradient(180deg, rgba(11, 15, 25, 0.4) 0%, rgba(3, 5, 10, 0.55) 100%), url('/homebg.jpg')",
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+      }}
+    >
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.15),transparent_40%),radial-gradient(circle_at_80%_10%,rgba(120,180,255,0.18),transparent_40%)]" />
 
-      {/* Floating orbs */}
-      <div className="fixed top-[10%] right-[15%] w-[350px] h-[350px] rounded-full bg-[radial-gradient(circle,rgba(139,92,246,0.2)_0%,transparent_70%)] blur-[50px] animate-float" />
-      <div className="fixed bottom-[15%] left-[10%] w-[300px] h-[300px] rounded-full bg-[radial-gradient(circle,rgba(236,72,153,0.15)_0%,transparent_70%)] blur-[40px] animate-float delay-2000" />
+      <section className="relative z-10 w-full max-w-md rounded-[22px] border border-white/20 bg-black/20 px-7 py-8 shadow-[0_20px_80px_rgba(0,0,0,0.45)] backdrop-blur-[10px] sm:px-9">
+        <h1 className="mb-8 text-center text-4xl font-bold tracking-tight">Login</h1>
 
-      {/* Login card */}
-      <div className="relative z-10 glass rounded-3xl p-10 max-w-md w-[90%] animate-slide-up">
-        {/* Logo */}
-        <div className="flex justify-center mb-5">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#7c3aed] to-[#db2777] flex items-center justify-center text-2xl shadow-[0_0_25px_rgba(124,58,237,0.5)]">
-            ✦
-          </div>
-        </div>
-
-        <h1 className="gradient-text text-3xl font-bold text-center mb-1">
-          {isSignup ? "Create Account" : "Welcome Back"}
-        </h1>
-        <p className="text-slate-400 text-sm text-center mb-7">
-          {isSignup ? "Join Life OS and start organizing your life" : "Sign in to your Life OS dashboard"}
-        </p>
-
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          {isSignup && (
-            <div>
-              <label className="text-xs font-semibold text-slate-500 mb-1.5 block">
-                Full Name
-              </label>
-              <input
-                id="login-name"
-                type="text"
-                className="glass-input !p-3 shadow-inner"
-                placeholder="Your full name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-            </div>
-          )}
-
-          <div>
-            <label className="text-xs font-semibold text-slate-500 mb-1.5 block">
-              Email Address
-            </label>
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <label className="block">
+            <span className="mb-2 block text-sm font-semibold text-white/85">Email</span>
             <input
-              id="login-email"
               type="email"
-              className="glass-input !p-3 shadow-inner"
-              placeholder="you@example.com"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(event) => setEmail(event.target.value)}
+              className="w-full border-0 border-b border-black/70 bg-transparent px-0 pb-1.5 pt-1 text-sm text-white outline-none placeholder:text-white/45 focus:border-white"
+              placeholder="you@example.com"
+              autoComplete="email"
+              required
             />
-          </div>
+          </label>
 
-          <div>
-            <label className="text-xs font-semibold text-slate-500 mb-1.5 block">
-              Password
-            </label>
+          <label className="block">
+            <span className="mb-2 block text-sm font-semibold text-white/85">Password</span>
             <input
-              id="login-password"
               type="password"
-              className="glass-input !p-3 shadow-inner"
-              placeholder="••••••••"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(event) => setPassword(event.target.value)}
+              className="w-full border-0 border-b border-black/70 bg-transparent px-0 pb-1.5 pt-1 text-sm text-white outline-none placeholder:text-white/45 focus:border-white"
+              placeholder="••••••••"
+              autoComplete="current-password"
+              required
             />
+          </label>
+
+          <div className="flex items-center justify-between gap-4 pt-1 text-sm font-semibold">
+            <label className="flex cursor-pointer items-center gap-2 text-white/85">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(event) => setRememberMe(event.target.checked)}
+                className="h-3.5 w-3.5 rounded border border-black/70 bg-black/30 accent-black"
+              />
+              Remember Me
+            </label>
+
+            <Link href="/signup" className="text-white/90 transition hover:text-white">
+              Forgot Password
+            </Link>
           </div>
 
-          {!isSignup && (
-            <div className="text-right">
-              <span className="text-[12px] text-violet-500 hover:text-violet-400 transition-colors cursor-pointer font-medium">
-                Forgot password?
-              </span>
-            </div>
-          )}
+          {error ? (
+            <p className="rounded-lg border border-red-300/20 bg-red-500/15 px-3 py-2 text-sm text-red-100">{error}</p>
+          ) : null}
 
-          <button id="login-submit-btn" type="submit" className="btn-primary w-full mt-2 text-base shadow-xl">
-            {isSignup ? "Create Account" : "Sign In"} →
+          <button
+            type="submit"
+            disabled={loading}
+            className="mt-2 w-full rounded-full bg-black px-5 py-2.5 text-lg font-bold text-white transition hover:bg-black/90 disabled:cursor-not-allowed disabled:opacity-70"
+          >
+            {loading ? "Logging in..." : "Log in"}
           </button>
         </form>
 
-        {/* Divider */}
-        <div className="flex items-center gap-3 my-5">
-          <div className="flex-1 h-px bg-violet-500/15" />
-          <span className="text-xs text-slate-500 font-medium">or continue with</span>
-          <div className="flex-1 h-px bg-violet-500/15" />
-        </div>
-
-        {/* Social buttons */}
-        <div className="flex gap-2.5">
-          {["Google", "GitHub"].map((provider) => (
-            <button
-              key={provider}
-              onClick={() => router.push("/dashboard")}
-              className="btn-ghost flex-1 py-2.5 text-sm flex items-center justify-center gap-2 border border-violet-500/10 shadow-sm"
-            >
-              <span className="text-base">{provider === "Google" ? "🔵" : "⚫"}</span> {provider}
-            </button>
-          ))}
-        </div>
-
-        {/* Toggle */}
-        <p className="text-center mt-7 text-sm text-slate-400">
-          {isSignup ? "Already have an account?" : "Don't have an account?"}{" "}
-          <span
-            id="toggle-auth-mode"
-            onClick={() => setIsSignup(!isSignup)}
-            className="text-violet-500 cursor-pointer font-bold hover:text-violet-400 transition-colors"
-          >
-            {isSignup ? "Sign In" : "Sign Up"}
-          </span>
+        <p className="mt-3 text-center text-sm font-semibold text-white/90">
+          Don&apos;t have a account{" "}
+          <Link href="/signup" className="text-white underline underline-offset-2">
+            Register
+          </Link>
         </p>
-      </div>
 
-      {/* Grid lines */}
-      <div className="fixed inset-0 z-1 pointer-events-none bg-[linear-gradient(rgba(139,92,246,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(139,92,246,0.04)_1px,transparent_1px)] bg-[length:60px_60px]" />
-    </div>
+        <button
+          type="button"
+          onClick={handleGoogleAuth}
+          disabled={socialLoading}
+          className="mt-6 flex w-full items-center justify-center gap-3 rounded-full border border-white/30 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-70"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5">
+            <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.2-1.4 3.6-5.5 3.6-3.3 0-6-2.8-6-6.2s2.7-6.2 6-6.2c1.9 0 3.2.8 3.9 1.5l2.7-2.6C16.9 2.6 14.7 1.7 12 1.7 6.8 1.7 2.6 6 2.6 11.3S6.8 20.9 12 20.9c6.9 0 9.1-4.9 9.1-7.4 0-.5 0-.9-.1-1.3H12Z" />
+            <path fill="#34A853" d="M2.6 11.3c0 1.7.6 3.2 1.5 4.4l3.6-2.8c-.3-.7-.5-1.4-.5-2.2s.2-1.6.5-2.2L4.1 5.7c-.9 1.4-1.5 3.1-1.5 5.6Z" />
+            <path fill="#FBBC05" d="M12 20.9c2.5 0 4.7-.8 6.2-2.3l-3-2.4c-.8.6-1.9 1.1-3.2 1.1-2.6 0-4.8-1.8-5.6-4.2l-3.7 2.8C4.3 18.8 7.9 20.9 12 20.9Z" />
+            <path fill="#4285F4" d="M21.1 12.2c0-.6-.1-1.1-.2-1.6H12v3.5h5.1c-.2 1.1-.9 2-1.9 2.7l3 2.4c1.7-1.6 2.9-3.9 2.9-7Z" />
+          </svg>
+          {socialLoading ? "Connecting to Google..." : "Continue with Google"}
+        </button>
+      </section>
+    </main>
   );
 }

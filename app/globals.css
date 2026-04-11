@@ -1,1 +1,8 @@
 @import "tailwindcss";
+
+:root {
+	--gender-color-boys: #547ACB;
+	--gender-color-girls: #E88FC7;
+	--gender-color-boys-rgb: 84 122 203;
+	--gender-color-girls-rgb: 232 143 199;
+}

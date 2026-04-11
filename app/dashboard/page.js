@@ -1,130 +1,134 @@
 "use client";
 
-import GlassCard from "@/components/GlassCard";
-import TaskCard from "@/components/TaskCard";
-import GoalCard from "@/components/GoalCard";
-import CalendarCard from "@/components/CalendarCard";
-import TeamCard from "@/components/TeamCard";
-import ProgressChart from "@/components/ProgressChart";
+import {
+	FiClock,
+} from "react-icons/fi";
+import { useUserIdentity } from "@/lib/useUserIdentity";
+import Image from "next/image";
+import GenderButton from "@/components/GenderButton";
+import ProfileMiniCard from "@/components/ProfileMiniCard";
+import CalendarMiniCard from "@/components/CalendarMiniCard";
+
+
 
 export default function DashboardPage() {
+	const user = useUserIdentity();
+	const tasks = [
+		{ title: "Web Dashboard", status: "completed", due: "3 days left" },
+		{ title: "Mobile App", status: "completed", due: "25 days left" },
+		{ title: "Animate illustration", status: "completed", due: "7 days left" },
+	];
+
+	const members = ["Ali Ahmad", "Maria Memon", "Maria Memon"];
+	const gender = user?.gender;
+	const normalizedGender = String(gender || "").toLowerCase();
+	const isGirl = ["girl", "girls", "female", "women"].includes(normalizedGender);
+	const isBoy = ["boy", "boys", "male", "men"].includes(normalizedGender);
+	const resolvedHero = isGirl ? "/FemaleHero.png" : isBoy ? "/MaleHero.png" : null;
+
 	return (
-		<div className="grid grid-cols-12 gap-5 animate-fade-in">
-			<div className="col-span-12 lg:col-span-8 flex flex-col gap-5">
-				<div className="flex justify-between items-center mb-1">
-					<div>
-						<h1 className="text-3xl font-extrabold text-white tracking-tight mb-1">Today's Overview</h1>
-						<p className="text-slate-400 text-sm font-medium">You have <span className="text-violet-400">4 tasks</span> to complete today.</p>
-					</div>
-					<button className="btn-primary flex items-center gap-2 group">
-						<span className="text-lg group-hover:rotate-12 transition-transform">📅</span>
-						<span>View Schedule</span>
-					</button>
-				</div>
+		<section className="h-full w-full px-0 pb-0 pt-0 sm:px-1 sm:pb-1">
+			<div className="relative h-full rounded-[28px] sm:p-3">
+				<div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.2),transparent_45%),radial-gradient(circle_at_top_right,rgba(255,255,255,0.12),transparent_35%)]" />
 
-				<div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-					<ProgressChart title="Weekly Productivity" />
-					<div className="flex flex-col gap-5">
-						<GoalCard
-							title="Q2 Master Goal"
-							current={7}
-							target={10}
-							progress={70}
-							color="pink"
-							icon="🏯"
-						/>
-						<div className="grid grid-cols-2 gap-5">
-							<GlassCard hover className="flex flex-col items-center justify-center p-4 text-center">
-								<span className="text-2xl mb-1">🔥</span>
-								<span className="text-lg font-bold text-white">12 Day</span>
-								<span className="text-[10px] text-slate-500 uppercase font-bold tracking-widest">Streak</span>
-							</GlassCard>
-							<GlassCard hover className="flex flex-col items-center justify-center p-4 text-center">
-								<span className="text-2xl mb-1">⭐</span>
-								<span className="text-lg font-bold text-white">2,450</span>
-								<span className="text-[10px] text-slate-500 uppercase font-bold tracking-widest">Points</span>
-							</GlassCard>
-						</div>
-					</div>
-				</div>
+				<div className="grid h-full gap-3 lg:grid-cols-[minmax(0,1fr)_292px]">
+					<div className="relative min-h-0  rounded-[22px]  p-3 sm:p-4">
+						{/**Upper hero banner section */}
+						<section className="relative mb-3  rounded-[22px] border border-black/10 bg-white/25 p-4 sm:p-5">
+							<div className="max-w-105">
+								<h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-[3.35rem]">Today Task</h1>
+								<p className="mt-1 text-sm font-medium text-white/75">Check your daily tasks and schedules</p>
+								<GenderButton href="/dashboard/today" gender={gender} variant="schedule" className="mt-4">
+									Today&apos;s schedule
+								</GenderButton>
+							</div>
 
-				<div className="mt-2">
-					<div className="flex items-center justify-between mb-4">
-						<h3 className="text-lg font-bold text-slate-200 flex items-center gap-2">
-							<span className="w-2 h-6 bg-violet-600 rounded-full"></span>
-							Priority Missions
-						</h3>
-						<span className="text-xs text-violet-400 font-bold hover:underline cursor-pointer">View All Tasks</span>
+							<div className="pointer-events-none absolute right-0 bottom-0">
+								{resolvedHero ? (
+									<Image
+										src={resolvedHero}
+										width={300}
+										height={350}
+										alt="hero"
+										className="z-99 h-60 w-auto object-contain sm:h-70"
+									/>
+								) : (
+									<div className="h-60 w-45 rounded-full bg-white/20" />
+								)}
+							</div>
+						</section>
+
+						<section className="grid gap-3 xl:grid-cols-3">
+							{tasks.map((task) => (
+								<article key={task.title} className="rounded-[20px] border border-white/20 bg-white/35 p-3 text-white/90 shadow-sm backdrop-blur-md">
+									<div className="text-[11px] font-semibold text-white/60">Nov 26, 2022</div>
+									<h3 className="mt-2 text-[26px] font-black leading-none">{task.title}</h3>
+									<p className="mt-1 text-xs font-medium text-white/60">Designing</p>
+									<div className="mt-2 flex items-center gap-2 text-sm font-bold text-white/80">
+										<span className="h-2.5 w-2.5 rounded-xs bg-green-500" />
+										{task.status}
+									</div>
+									<div className="mt-5 flex items-center justify-between">
+										<div className="flex -space-x-1.5">
+											<div className="grid h-7 w-7 place-items-center rounded-full border border-white/80 bg-[#8d6ac9] text-[10px] font-bold text-white">AK</div>
+											<div className="grid h-7 w-7 place-items-center rounded-full border border-white/80 bg-[#5f95df] text-[10px] font-bold text-white">RM</div>
+											<div className="grid h-7 w-7 place-items-center rounded-full border border-white/80 bg-[#d07ecf] text-white">+</div>
+										</div>
+										<span className="rounded-full bg-[#f2a360] px-2.5 py-1 text-[10px] font-bold text-white">{task.due}</span>
+									</div>
+								</article>
+							))}
+						</section>
+
+						<section className="mt-3 grid gap-3 lg:grid-cols-[1.35fr_1fr]">
+							<article className="rounded-[20px] border border-white/20 bg-white/35 p-3 backdrop-blur-md">
+								<h4 className="text-xl font-black text-white/90">Tasks Completed</h4>
+								<svg viewBox="0 0 420 120" className="mt-2 h-28 w-full sm:h-31.25">
+									<path d="M0 88 C 42 98, 70 52, 110 70 S 178 110, 218 80 S 272 20, 318 48 S 380 98, 420 62" fill="none" stroke="#7d5dcc" strokeWidth="4" />
+									{[[52, 86], [108, 70], [218, 80], [318, 48], [393, 77]].map((dot, i) => (
+										<circle key={i} cx={dot[0]} cy={dot[1]} r="4.5" fill="#d8c6ff" stroke="#7d5dcc" strokeWidth="2" />
+									))}
+								</svg>
+							</article>
+
+							<article className="rounded-[20px] border border-white/20 bg-white/35 p-3 backdrop-blur-md">
+								<h4 className="text-xl font-black text-white/90">Team Members</h4>
+								<div className="mt-3 space-y-2">
+									{members.map((member, index) => (
+										<div key={`${member}-${index}`} className="flex items-center justify-between rounded-xl bg-white/70 px-3 py-2">
+											<div className="flex items-center gap-2.5">
+												<div className="grid h-8 w-8 place-items-center rounded-full bg-[#7952bd] text-xs font-bold text-white">
+													{member.split(" ").map((part) => part[0]).join("").slice(0, 2)}
+												</div>
+												<div>
+													<div className="text-sm font-bold text-white/85">{member}</div>
+													<div className="text-[11px] text-white/60">UI/UX Designer</div>
+												</div>
+											</div>
+											<FiClock className="h-4 w-4 text-white/60" />
+										</div>
+									))}
+								</div>
+								<GenderButton href="/dashboard/tasks" gender={gender} variant="block" className="mt-3">
+									See all
+								</GenderButton>
+							</article>
+						</section>
 					</div>
 
-					<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-						<TaskCard
-							title="Design System Update"
-							subtitle="Update Figma tokens for Life OS"
-							priority="high"
-							progress={45}
+					<aside className="flex min-h-0 flex-col gap-3">
+						<ProfileMiniCard
+							name={user?.name}
+							role={isGirl ? "Girl / Designer" : "Boy / Designer"}
+							description="Focused on clean collaboration, simple workflows, and keeping the dashboard consistent."
+							gender={gender}
+							streak="12 days"
 						/>
-						<TaskCard
-							title="Team Sync"
-							subtitle="Weekly standup with the squad"
-							priority="medium"
-							status="In Progress"
-						/>
-						<TaskCard
-							title="API Integration"
-							subtitle="Connect dashboard to backend"
-							priority="high"
-							progress={12}
-						/>
-						<TaskCard
-							title="Research Report"
-							subtitle="Analyze user feedback tags"
-							priority="low"
-							status="Done"
-						/>
-					</div>
+
+						<CalendarMiniCard />
+					</aside>
 				</div>
 			</div>
-
-			<div className="col-span-12 lg:col-span-4 flex flex-col gap-5">
-				<GlassCard className="p-0 overflow-hidden">
-					<div className="h-24 bg-gradient-to-r from-violet-600/30 to-pink-500/30 relative">
-						<div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-20"></div>
-					</div>
-					<div className="px-6 pb-6 relative">
-						<div className="flex justify-between items-end -translate-y-8">
-							<div className="w-18 h-18 rounded-2xl bg-gradient-to-br from-violet-600 to-pink-500 border-4 border-[#06071a] flex items-center justify-center text-2xl font-bold shadow-xl">
-								E
-							</div>
-							<div className="flex gap-2 mb-2">
-								<span className="badge badge-purple text-[9px]">Lvl 24</span>
-								<span className="badge badge-pink text-[9px]">Pro</span>
-							</div>
-						</div>
-						<div className="-mt-4">
-							<h2 className="text-xl font-bold text-white">Explorer Chan</h2>
-							<p className="text-slate-500 text-sm font-medium">Digital Architect & Dreamer</p>
-						</div>
-						<div className="mt-5 grid grid-cols-3 gap-2 border-t border-slate-200/5 pt-5">
-							<div className="text-center">
-								<p className="text-lg font-bold text-white">124</p>
-								<p className="text-[10px] text-slate-500 uppercase font-bold tracking-tighter">Done</p>
-							</div>
-							<div className="text-center border-x border-slate-200/5">
-								<p className="text-lg font-bold text-white">32</p>
-								<p className="text-[10px] text-slate-500 uppercase font-bold tracking-tighter">Goals</p>
-							</div>
-							<div className="text-center">
-								<p className="text-lg font-bold text-white">12</p>
-								<p className="text-[10px] text-slate-500 uppercase font-bold tracking-tighter">Streak</p>
-							</div>
-						</div>
-					</div>
-				</GlassCard>
-
-				<CalendarCard />
-				<TeamCard />
-			</div>
-		</div>
+		</section>
 	);
 }
