@@ -1,14 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import GlassCard from "@/components/GlassCard";
+import { FiTarget, FiClock, FiActivity, FiCheckCircle, FiZap, FiTrash2, FiEdit3 } from "react-icons/fi";
 
 const STREAK_DAYS = 12;
 
 const PRIORITY_ORDER = { High: 0, Medium: 1, Low: 2 };
-const PRIORITY_DOT = {
-  High: "bg-red-400",
-  Medium: "bg-amber-400",
-  Low: "bg-emerald-400",
+const PRIORITY_COLORS = {
+  High: "bg-rose-500",
+  Medium: "bg-amber-500",
+  Low: "bg-emerald-500",
 };
 
 const INITIAL_TASKS = [
@@ -60,7 +62,6 @@ export default function TodayPage() {
   const defaultActiveId = focusTasks[0]?.id || "";
   const highlightedTaskId = activeTaskId || defaultActiveId;
 
-  const completionText = `${completedTasks.length}/${tasks.length} completed`;
   const progressValue = tasks.length ? Math.round((completedTasks.length / tasks.length) * 100) : 0;
 
   function toggleTask(taskId) {
@@ -79,7 +80,7 @@ export default function TodayPage() {
   function editTask(taskId) {
     const current = tasks.find((task) => task.id === taskId);
     if (!current) return;
-    const next = window.prompt("Edit task", current.title);
+    const next = window.prompt("Edit mission:", current.title);
     if (!next || !next.trim()) return;
 
     setTasks((prev) =>
@@ -90,177 +91,190 @@ export default function TodayPage() {
   }
 
   return (
-    <div className="space-y-6 pb-8 text-slate-100">
-      <section className="rounded-2xl bg-[#1a1a1a] p-5 shadow-[0_20px_45px_rgba(0,0,0,0.45)]">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h1 className="text-4xl font-extrabold tracking-tight text-white">Today</h1>
-            <p className="mt-1 text-sm text-slate-300">{completionText}</p>
+    <div className="flex flex-col gap-6 animate-fade-in pb-10">
+      {/* Header section */}
+      <GlassCard className="!p-8 bg-gradient-to-br from-violet-600/10 to-transparent border-white/15 overflow-hidden relative">
+        <div className="absolute -top-10 -right-10 w-40 h-40 bg-violet-500/10 rounded-full blur-3xl animate-pulse" />
+        
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 relative z-10">
+          <div className="space-y-1">
+            <h1 className="text-4xl font-black tracking-tight text-white sm:text-5xl leading-tight inline-flex items-center gap-4">
+              Mission Control
+              <span className="text-sm bg-violet-500/20 text-violet-300 font-bold px-3 py-1 rounded-full border border-violet-500/20">Active</span>
+            </h1>
+            <p className="text-slate-400 font-medium tracking-wide">Sync your day, crush your goals.</p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setFocusMode((prev) => !prev)}
-            className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
-              focusMode
-                ? "border-violet-300/50 bg-violet-500/20 text-violet-100"
-                : "border-white/15 bg-[#111111] text-slate-300 hover:border-violet-300/40"
-            }`}
-          >
-            Focus Mode
-          </button>
+          <div className="flex items-center gap-4">
+            <div className="text-right">
+              <div className="text-2xl font-black text-white leading-none">{progressValue}%</div>
+              <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">Daily Sync</div>
+            </div>
+            <button
+              onClick={() => setFocusMode(!focusMode)}
+              className={`px-6 py-3 rounded-2xl font-black text-sm transition-all duration-300 transform active:scale-95 ${
+                focusMode 
+                ? "bg-violet-500 text-white shadow-[0_0_20px_rgba(139,92,246,0.4)]" 
+                : "bg-white/5 text-white border border-white/10 hover:bg-white/10"
+              }`}
+            >
+              {focusMode ? "Focus Active" : "Start Focus"}
+            </button>
+          </div>
         </div>
 
-        <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10">
+        <div className="mt-8 h-2 w-full bg-white/5 rounded-full overflow-hidden border border-white/5">
           <div
-            className="h-full bg-linear-to-r from-violet-500 via-blue-500 to-cyan-400 transition-all duration-500"
+            className="h-full bg-gradient-to-r from-violet-500 via-pink-500 to-violet-500 transition-all duration-1000 ease-out shadow-[0_0_15px_rgba(139,92,246,0.5)]"
             style={{ width: `${progressValue}%` }}
           />
         </div>
-      </section>
+      </GlassCard>
 
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold tracking-tight text-white">🎯 Focus</h2>
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {focusTasks.map((task) => {
-            const isHighlighted = task.id === highlightedTaskId;
-            const isDimmed = focusMode && !isHighlighted;
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <GlassCard className="flex items-center gap-4 !bg-white/5 border-white/5">
+          <div className="p-3 rounded-2xl bg-violet-500/10 text-violet-400"><FiClock size={20} /></div>
+          <div>
+            <div className="text-lg font-black text-white leading-none">{getTimeLeft()}</div>
+            <div className="text-[10px] font-bold text-slate-500 uppercase mt-1">Time Remaining</div>
+          </div>
+        </GlassCard>
+        <GlassCard className="flex items-center gap-4 !bg-white/5 border-white/5">
+          <div className="p-3 rounded-2xl bg-pink-500/10 text-pink-400"><FiActivity size={20} /></div>
+          <div>
+            <div className="text-lg font-black text-white leading-none">{openTasks.length}</div>
+            <div className="text-[10px] font-bold text-slate-500 uppercase mt-1">Pending Missions</div>
+          </div>
+        </GlassCard>
+        <GlassCard className="flex items-center gap-4 !bg-white/5 border-white/5">
+          <div className="p-3 rounded-2xl bg-emerald-500/10 text-emerald-400"><FiZap size={20} /></div>
+          <div>
+            <div className="text-lg font-black text-white leading-none">{STREAK_DAYS} Days</div>
+            <div className="text-[10px] font-bold text-slate-500 uppercase mt-1">Current Streak</div>
+          </div>
+        </GlassCard>
+      </div>
 
-            return (
-              <article
-                key={task.id}
-                className={`rounded-2xl p-4 transition-all duration-300 ${
-                  isHighlighted
-                    ? "bg-linear-to-br from-[#20202e] to-[#1a1a1a] ring-1 ring-violet-300/45 shadow-[0_16px_32px_rgba(0,0,0,0.4)]"
-                    : "bg-[#1a1a1a] shadow-[0_12px_24px_rgba(0,0,0,0.35)]"
-                } ${isDimmed ? "opacity-35" : "opacity-100"}`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className={`h-2.5 w-2.5 rounded-full ${PRIORITY_DOT[task.priority]}`} />
-                    <p className="text-xs text-slate-300">{task.priority}</p>
-                  </div>
-                  <p className="text-xs text-slate-400">{to12Hour(task.time)}</p>
-                </div>
-
-                <p className="mt-3 text-base font-bold text-white">{task.title}</p>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveTaskId(task.id);
-                    setFocusMode(true);
-                  }}
-                  className="mt-4 rounded-xl bg-linear-to-r from-violet-500 to-blue-500 px-3 py-2 text-xs font-semibold text-white transition hover:brightness-110"
+      <div className="grid grid-cols-12 gap-8">
+        <div className="col-span-12 lg:col-span-8 space-y-8">
+          <section>
+            <h2 className="text-xl font-black text-white mb-6 flex items-center gap-3">
+              <span className="p-2 rounded-xl bg-violet-500/10 text-violet-400"><FiTarget size={18} /></span>
+              High-Priority Targets
+            </h2>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {focusTasks.map((task) => (
+                <article
+                  key={task.id}
+                  onClick={() => setActiveTaskId(task.id)}
+                  className={`group relative cursor-pointer overflow-hidden rounded-[28px] border p-5 transition-all duration-300 ${
+                    task.id === highlightedTaskId
+                    ? "bg-white/15 border-violet-500/40 shadow-xl -translate-y-1"
+                    : "bg-white/5 border-white/10 hover:bg-white/10"
+                  } ${focusMode && task.id !== highlightedTaskId ? "opacity-30 blur-[1px]" : "opacity-100"}`}
                 >
-                  Start Focus
-                </button>
-              </article>
-            );
-          })}
-        </div>
-      </section>
+                  <div className="flex justify-between items-start mb-4">
+                    <span className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest text-white border border-white/10 ${PRIORITY_COLORS[task.priority]}`}>
+                      {task.priority}
+                    </span>
+                    <span className="text-[10px] font-bold text-white/40">{to12Hour(task.time)}</span>
+                  </div>
+                  <h3 className="text-lg font-black text-white leading-tight min-h-[3rem] tracking-tight">{task.title}</h3>
+                  <div className="mt-4 flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase text-violet-400/70">{task.tag}</span>
+                    <button 
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleTask(task.id);
+                      }}
+                      className="p-2 rounded-xl bg-white/5 hover:bg-emerald-500/20 text-white/40 hover:text-emerald-400 transition-colors"
+                    >
+                      <FiCheckCircle size={16} />
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
 
-      <section className="grid gap-2 rounded-2xl bg-[#171717] p-3 text-xs text-slate-300 sm:grid-cols-3">
-        <div className="rounded-xl bg-white/5 px-3 py-2">⏳ {getTimeLeft()}</div>
-        <div className="rounded-xl bg-white/5 px-3 py-2">🧩 {openTasks.length} tasks remaining</div>
-        <div className="rounded-xl bg-white/5 px-3 py-2">🔥 {STREAK_DAYS} day streak</div>
-      </section>
-
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold tracking-tight text-white">⚡ Tasks for Today</h2>
-
-        <div className="grid gap-3 md:grid-cols-2">
-          {actionTasks.map((task, index) => {
-            const prevPriority = actionTasks[index - 1]?.priority;
-            const spacerClass = prevPriority && prevPriority !== task.priority ? "mt-2" : "";
-            const isHighlighted = task.id === highlightedTaskId;
-            const isDimmed = focusMode && !isHighlighted;
-
-            return (
-              <article
-                key={task.id}
-                className={`group rounded-2xl bg-[#1a1a1a] p-4 shadow-[0_10px_20px_rgba(0,0,0,0.3)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_28px_rgba(0,0,0,0.38)] ${spacerClass} ${
-                  isHighlighted ? "ring-1 ring-violet-300/45" : ""
-                } ${isDimmed ? "opacity-35" : "opacity-100"}`}
-              >
-                <div className="flex items-start gap-3">
+          <section>
+            <h2 className="text-xl font-black text-white mb-6 flex items-center gap-3">
+              <span className="p-2 rounded-xl bg-blue-500/10 text-blue-400"><FiActivity size={18} /></span>
+              General Task Deck
+            </h2>
+            <div className="space-y-3">
+              {actionTasks.map((task) => (
+                <div 
+                  key={task.id} 
+                  className={`group flex items-center gap-4 rounded-[24px] border border-white/10 bg-white/5 p-4 transition-all hover:bg-white/10 ${focusMode ? "opacity-30 blur-[1px]" : "opacity-100"}`}
+                >
                   <input
                     type="checkbox"
                     checked={task.completed}
                     onChange={() => toggleTask(task.id)}
-                    className="mt-1 h-4 w-4 cursor-pointer accent-violet-500 transition-transform duration-300 checked:scale-110"
-                    aria-label={`Mark ${task.title} complete`}
+                    className="h-5 w-5 cursor-pointer rounded-lg accent-violet-500"
                   />
-
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className={`h-2.5 w-2.5 rounded-full ${PRIORITY_DOT[task.priority]}`} />
-                      <p className="truncate text-sm font-semibold text-white">{task.title}</p>
-                    </div>
-
-                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-300">
-                      <span className="rounded-full bg-white/10 px-2 py-0.5">{to12Hour(task.time)}</span>
-                      <span className="rounded-full bg-white/10 px-2 py-0.5">{task.tag}</span>
+                  <div className="flex-1 min-w-0">
+                    <h4 className="truncate text-sm font-bold text-white/90">{task.title}</h4>
+                    <div className="flex gap-4 mt-1">
+                      <span className="text-[10px] font-bold text-white/40 uppercase">{to12Hour(task.time)}</span>
+                      <span className="text-[10px] font-bold text-violet-400/60 uppercase">{task.tag}</span>
                     </div>
                   </div>
-
-                  <div className="flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
-                    <button
-                      type="button"
-                      onClick={() => editTask(task.id)}
-                      className="rounded-md bg-white/10 px-2 py-1 text-[11px] text-slate-200"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => deleteTask(task.id)}
-                      className="rounded-md bg-red-500/20 px-2 py-1 text-[11px] text-red-100"
-                    >
-                      Delete
-                    </button>
+                  <div className="flex gap-2 transition-all duration-300 translate-x-4 opacity-0 group-hover:translate-x-0 group-hover:opacity-100 font-bold uppercase tracking-tighter">
+                    <button onClick={() => editTask(task.id)} className="p-2 hover:bg-white/10 rounded-lg text-white/40 hover:text-white"><FiEdit3 size={14} /></button>
+                    <button onClick={() => deleteTask(task.id)} className="p-2 hover:bg-rose-500/10 rounded-lg text-white/40 hover:text-rose-400"><FiTrash2 size={14} /></button>
                   </div>
                 </div>
-              </article>
-            );
-          })}
-        </div>
-      </section>
-
-      {!focusMode && (
-        <section className="rounded-2xl bg-[#171717] p-4 text-slate-300 shadow-[0_8px_20px_rgba(0,0,0,0.3)]">
-          <button
-            type="button"
-            onClick={() => setShowCompleted((prev) => !prev)}
-            className="flex w-full items-center justify-between"
-          >
-            <h2 className="text-sm font-semibold">✅ Completed Today ({completedTasks.length})</h2>
-            <span className="text-xs text-slate-400">{showCompleted ? "Hide" : "Show"}</span>
-          </button>
-
-          {showCompleted && (
-            <div className="mt-3 grid gap-2 md:grid-cols-2">
-              {completedTasks.map((task) => (
-                <article
-                  key={task.id}
-                  className="rounded-xl bg-white/5 px-3 py-2 opacity-65 transition-opacity hover:opacity-85"
-                >
-                  <label className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={task.completed}
-                      onChange={() => toggleTask(task.id)}
-                      className="h-4 w-4 accent-emerald-500"
-                    />
-                    <span className="truncate line-through decoration-emerald-300/80">{task.title}</span>
-                  </label>
-                </article>
               ))}
             </div>
-          )}
-        </section>
-      )}
+          </section>
+        </div>
+
+        <aside className="col-span-12 lg:col-span-4 space-y-6">
+          <GlassCard className="!bg-white/5 border-white/10 relative overflow-hidden group">
+            <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 rounded-full blur-2xl group-hover:bg-emerald-500/10 transition-colors" />
+            <h3 className="text-sm font-black text-white/60 mb-6 uppercase tracking-[0.2em] flex items-center justify-between">
+              Archives
+              <button 
+                onClick={() => setShowCompleted(!showCompleted)} 
+                className="text-[10px] text-violet-400 hover:text-violet-300"
+              >
+                {showCompleted ? "Hide" : "Expand"}
+              </button>
+            </h3>
+            {showCompleted ? (
+              <div className="space-y-3">
+                {completedTasks.length > 0 ? (
+                  completedTasks.map((task) => (
+                    <div key={task.id} className="flex items-center gap-3 opacity-50 hover:opacity-100 transition-opacity">
+                      <div className="p-1 rounded bg-emerald-500/20 text-emerald-400"><FiCheckCircle size={12} /></div>
+                      <span className="text-xs font-medium text-white/80 line-through truncate">{task.title}</span>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-xs text-white/20 italic">No missions completed yet today.</p>
+                )}
+              </div>
+            ) : (
+              <div className="flex flex-col items-center py-6 text-center">
+                <div className="text-3xl mb-2">📦</div>
+                <p className="text-[10px] font-bold text-white/30 uppercase tracking-widest">{completedTasks.length} missions stored</p>
+              </div>
+            )}
+          </GlassCard>
+
+          <GlassCard className="!bg-linear-to-br from-violet-600/5 to-pink-500/5 border-white/10">
+            <h3 className="text-sm font-black text-white/60 mb-4 uppercase tracking-[0.2em]">Pilot Note</h3>
+            <p className="text-xs text-slate-400 leading-relaxed font-medium italic">
+              "The sky is not the limit; your focus is. Realign your trajectory and proceed with maximum efficiency."
+            </p>
+            <div className="mt-4 flex justify-end">
+              <span className="text-[9px] font-black tracking-widest text-violet-400/60 uppercase">— Mission Command</span>
+            </div>
+          </GlassCard>
+        </aside>
+      </div>
     </div>
   );
 }

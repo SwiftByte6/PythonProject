@@ -14,8 +14,8 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${outfit.variable} h-full`}>
-      <body className="h-full bg-[#06071a] text-white antialiased">
+    <html lang="en" className={`${outfit.variable}`}>
+      <body className="min-h-screen bg-[#06071a] text-white antialiased">
         {children}
       </body>
     </html>

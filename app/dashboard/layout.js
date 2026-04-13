@@ -5,7 +5,7 @@ import Sidebar from "@/components/Sidebar";
 export default function DashboardLayout({ children }) {
   return (
     <div
-      className="relative isolate h-screen w-full overflow-hidden bg-[#06071a]"
+      className="relative isolate min-h-screen w-full bg-[#06071a]"
       style={{
         "--dashboard-edge": "1rem",
         "--dashboard-shell-gap": "1rem",
@@ -29,12 +29,11 @@ export default function DashboardLayout({ children }) {
 
       {/* Main content area */}
       <main
-        className="relative z-10 min-w-0 pb-4 pr-1 custom-scrollbar"
+        className="relative z-10 min-w-0 pb-4 pr-1 sm:pr-4"
         style={{
-          marginLeft: "calc(var(--dashboard-edge) + var(--dashboard-sidebar-width) + var(--dashboard-shell-gap))",
-          marginRight: "var(--dashboard-edge)",
-          marginTop: "calc(var(--dashboard-edge) + var(--dashboard-header-height) + var(--dashboard-edge))",
-          height: "calc(100vh - (var(--dashboard-edge) * 3) - var(--dashboard-header-height))",
+          marginLeft: "calc(var(--dashboard-sidebar-width) + 1.5rem)",
+          marginTop: "1rem",
+          minHeight: "calc(100vh - 2rem)",
         }}
       >
         {children}

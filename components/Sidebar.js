@@ -66,7 +66,7 @@ export default function Sidebar() {
       </div>
 
       {/* Navigation */}
-      <div className="flex flex-col gap-2 mt-[60%]">
+      <div className="flex flex-col gap-2 mt-8">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = pathname === item.href;

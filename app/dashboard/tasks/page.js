@@ -2,16 +2,21 @@
 
 import { useEffect, useMemo, useState } from "react";
 import GlassCard from "@/components/GlassCard";
-import TaskCard from "@/components/TaskCard";
-import ProgressChart from "@/components/ProgressChart";
+import { FiPlus, FiCheck, FiBarChart2, FiCheckCircle, FiTrash2, FiClock, FiAlertCircle } from "react-icons/fi";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_TODO_API_BASE_URL || "http://localhost:8000";
+
+const priorityConfig = {
+  high: { color: "from-rose-500 to-pink-500", label: "High" },
+  medium: { color: "from-amber-500 to-orange-400", label: "Med" },
+  low: { color: "from-emerald-500 to-teal-400", label: "Low" },
+};
 
 function toTaskCardModel(todo) {
    return {
       id: todo.id,
       title: todo.title,
-      subtitle: todo.description || "No description",
+      subtitle: todo.description || "No mission brief",
       priority: todo.priority || "medium",
       progress: todo.completed ? 100 : 0,
       status: todo.completed ? "Done" : "Todo",
@@ -133,153 +138,200 @@ export default function TasksPage() {
    }
 
   return (
-    <div className="flex flex-col gap-6 animate-fade-in pb-10">
+    <div className="flex flex-col gap-8 animate-fade-in pb-10">
       {/* Header section */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-2">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
-          <h1 className="text-3xl font-extrabold text-white tracking-tight flex items-center gap-3">
-             <span className="p-2 rounded-xl bg-violet-600/20 text-violet-400">📋</span>
-             Task Management
+          <h1 className="text-4xl font-black text-white tracking-tight flex items-center gap-4">
+             Command Center
+             <span className="p-2.5 rounded-2xl bg-violet-600/10 text-violet-400 border border-violet-500/10 shadow-lg">
+               <FiBarChart2 size={24} />
+             </span>
           </h1>
-          <p className="text-slate-400 text-sm font-medium mt-1">Organize your daily missions and track progress.</p>
+          <p className="text-slate-400 font-medium mt-2 tracking-wide uppercase text-[10px] opacity-60">Syncing missions across the network</p>
         </div>
-        <div className="flex gap-3">
-           <GlassCard className="p-3! flex items-center gap-3">
-              <span className="text-lg">✅</span>
+        
+        <div className="flex gap-4">
+           <GlassCard className="!py-3 !px-5 bg-white/5 border-white/5 flex items-center gap-4">
+              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+                <FiCheckCircle size={18} />
+              </div>
               <div>
-                 <p className="text-xs text-slate-500 font-bold uppercase tracking-tighter">Completed</p>
-                 <p className="text-sm font-bold text-white">{completedTasks.length} / {tasks.length}</p>
+                 <div className="text-lg font-black text-white leading-none">{completedTasks.length}</div>
+                 <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">Archived</div>
               </div>
            </GlassCard>
-           <GlassCard className="p-3! flex items-center gap-3">
-              <span className="text-lg">📈</span>
+           <GlassCard className="!py-3 !px-5 bg-white/5 border-white/5 flex items-center gap-4">
+              <div className="w-10 h-10 rounded-xl bg-violet-500/10 text-violet-400 flex items-center justify-center">
+                <FiClock size={18} />
+              </div>
               <div>
-                 <p className="text-xs text-slate-500 font-bold uppercase tracking-tighter">Success Rate</p>
-                         <p className="text-sm font-bold text-white">{successRate}%</p>
+                 <div className="text-lg font-black text-white leading-none">{successRate}%</div>
+                 <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">Sync Rate</div>
               </div>
            </GlassCard>
         </div>
       </div>
 
-         {error && (
-            <GlassCard className="p-3! border border-rose-400/40">
-               <p className="text-sm text-rose-300 font-semibold">{error}</p>
-            </GlassCard>
-         )}
+      {error && (
+        <GlassCard className="!p-4 bg-rose-500/10 border-rose-500/20 flex items-center gap-3">
+          <FiAlertCircle className="text-rose-400" />
+          <p className="text-sm text-rose-300 font-bold">{error}</p>
+        </GlassCard>
+      )}
 
-      <div className="grid grid-cols-12 gap-6">
-        {/* Left: Task List (8 columns) */}
-        <div className="col-span-12 lg:col-span-8 flex flex-col gap-6">
+      {/* Main Grid */}
+      <div className="grid grid-cols-12 gap-8">
+        {/* Left: Command Console (8 columns) */}
+        <div className="col-span-12 lg:col-span-8 space-y-8">
            
-           {/* Add Task Input */}
-           <GlassCard className="p-4! border-[#8b5cf6]/30">
-              <div className="grid grid-cols-1 md:grid-cols-[1.2fr_1fr_auto_auto] gap-3">
-                 <input
-                    type="text"
-                    placeholder="Describe your next mission..." 
-                    className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-slate-200 outline-none focus:border-violet-500/50 transition-all font-medium"
-                    value={newTask}
-                    onChange={(e) => setNewTask(e.target.value)}
-                 />
-                 <input
-                    type="text"
-                    placeholder="Optional details"
-                    className="bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-slate-200 outline-none focus:border-violet-500/50 transition-all font-medium"
-                    value={newDescription}
-                    onChange={(e) => setNewDescription(e.target.value)}
-                 />
-                 <select
-                    className="bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-slate-400 outline-none focus:border-violet-500/50 transition-all text-sm font-semibold cursor-pointer"
-                    value={newPriority}
-                    onChange={(e) => setNewPriority(e.target.value)}
-                 >
-                    <option value="high">High Priority</option>
-                    <option value="medium">Medium Priority</option>
-                    <option value="low">Low Priority</option>
-                 </select>
-                 <button
-                    onClick={handleCreateTask}
-                    disabled={submitting || !newTask.trim()}
-                    className="btn-primary flex items-center justify-center p-2 rounded-xl aspect-square w-11 h-11 disabled:opacity-50"
-                 >
-                    <span className="text-xl">+</span>
-                 </button>
+           {/* New Mission Input */}
+           <GlassCard className="!p-6 bg-linear-to-br from-violet-600/10 to-transparent border-white/15">
+              <div className="flex flex-col gap-4">
+                <div className="flex gap-4">
+                  <input
+                      type="text"
+                      placeholder="Identify your next target..." 
+                      className="flex-1 bg-white/5 border border-white/10 rounded-[20px] px-6 py-4 text-white placeholder-white/20 outline-none focus:border-violet-500/40 focus:bg-white/10 transition-all font-bold text-lg"
+                      value={newTask}
+                      onChange={(e) => setNewTask(e.target.value)}
+                  />
+                  <button
+                      onClick={handleCreateTask}
+                      disabled={submitting || !newTask.trim()}
+                      className="aspect-square h-16 w-16 bg-violet-500 hover:bg-violet-400 text-white rounded-[20px] flex items-center justify-center transition-all shadow-xl active:scale-95 disabled:opacity-50"
+                  >
+                      <FiPlus size={28} />
+                  </button>
+                </div>
+                
+                <div className="flex flex-col sm:flex-row gap-4">
+                  <input
+                      type="text"
+                      placeholder="Mission parameters (optional)"
+                      className="flex-1 bg-white/5 border border-white/10 rounded-2xl px-5 py-3 text-sm text-slate-300 outline-none focus:border-violet-500/30 transition-all font-medium"
+                      value={newDescription}
+                      onChange={(e) => setNewDescription(e.target.value)}
+                  />
+                  <div className="relative">
+                    <select
+                        className="bg-white/5 border border-white/10 rounded-2xl px-5 py-3 text-xs font-bold text-slate-400 outline-none focus:border-violet-500/30 transition-all cursor-pointer appearance-none uppercase tracking-widest min-w-[140px]"
+                        value={newPriority}
+                        onChange={(e) => setNewPriority(e.target.value)}
+                    >
+                        <option value="high" className="bg-[#06071a]">High Priority</option>
+                        <option value="medium" className="bg-[#06071a]">Medium Priority</option>
+                        <option value="low" className="bg-[#06071a]">Low Priority</option>
+                    </select>
+                  </div>
+                </div>
               </div>
            </GlassCard>
 
-           {loading && <p className="text-sm text-slate-400">Loading todos...</p>}
-
-           {/* Active Tasks */}
-           <div>
-              <h3 className="text-lg font-bold text-slate-200 flex items-center gap-2 mb-4">
-                 <span className="w-2 h-6 bg-pink-500 rounded-full"></span>
-                 Current Missions
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                         {activeTasks.map((task) => {
-                              return (
-                                 <div key={task.id} className="space-y-2">
-                                    <TaskCard {...task} onToggle={() => handleToggleTask(task)} />
-                                    <button
-                                       onClick={() => handleDeleteTask(task.id)}
-                                       className="text-xs text-rose-300 hover:text-rose-200 font-semibold"
-                                    >
-                                       Delete
-                                    </button>
-                                 </div>
-                              );
-                         })}
-              </div>
+           {/* Task List */}
+           <div className="space-y-4">
+              <h2 className="text-lg font-black text-white/60 mb-6 uppercase tracking-[0.3em] flex items-center gap-3">
+                 <span className="w-1.5 h-6 bg-pink-500 rounded-full shadow-[0_0_10px_rgba(236,72,153,0.5)]"></span>
+                 Active Missions
+              </h2>
+              
+              {loading ? (
+                <div className="flex items-center justify-center py-20 bg-white/5 rounded-[40px] border border-white/5 border-dashed">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-violet-500"></div>
+                </div>
+              ) : activeTasks.length > 0 ? (
+                <div className="grid gap-4 sm:grid-cols-2">
+                   {activeTasks.map((task) => (
+                      <article 
+                        key={task.id} 
+                        className="group relative overflow-hidden rounded-[32px] border border-white/10 bg-white/5 p-6 transition-all duration-300 hover:bg-white/10 hover:border-white/20 hover:-translate-y-1 shadow-lg"
+                      >
+                         <div className="flex items-center justify-between mb-4">
+                            <span className={`px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-widest text-white bg-linear-to-r ${priorityConfig[task.priority].color}`}>
+                              {priorityConfig[task.priority].label}
+                            </span>
+                            <button 
+                              onClick={() => handleDeleteTask(task.id)}
+                              className="p-2 opacity-0 group-hover:opacity-100 text-rose-400 hover:bg-rose-500/10 rounded-lg transition-all"
+                            >
+                               <FiTrash2 size={14} />
+                            </button>
+                         </div>
+                         <h4 className="text-xl font-black text-white leading-tight mb-2 tracking-tight group-hover:text-violet-300 transition-colors uppercase italic scale-y-95 origin-left">
+                           {task.title}
+                         </h4>
+                         <p className="text-xs text-slate-500 font-medium mb-6 line-clamp-2 italic">"{task.subtitle}"</p>
+                         
+                         <div className="flex items-center justify-between">
+                            <button 
+                              onClick={() => handleToggleTask(task)}
+                              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 text-[10px] font-black uppercase text-white hover:bg-emerald-500 hover:text-white transition-all scale-95 origin-left border border-white/5"
+                            >
+                              <FiCheck size={14} />
+                              Log Completion
+                            </button>
+                         </div>
+                      </article>
+                   ))}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center py-20 bg-white/5 rounded-[40px] border border-white/5 border-dashed text-center">
+                   <div className="text-4xl mb-4">🌌</div>
+                   <p className="text-sm font-bold text-white/30 tracking-widest uppercase">Deep space silence. No active missions.</p>
+                </div>
+              )}
            </div>
 
-           {/* Completed Tasks */}
-           <div className="opacity-60 grayscale-[0.2]">
-              <h3 className="text-lg font-bold text-slate-200 flex items-center gap-2 mb-4">
-                 <span className="w-2 h-6 bg-emerald-500 rounded-full"></span>
-                 Archived Memories
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                         {completedTasks.map((task) => {
-                              return (
-                                 <div key={task.id} className="space-y-2">
-                                    <TaskCard {...task} onToggle={() => handleToggleTask(task)} />
-                                    <button
-                                       onClick={() => handleDeleteTask(task.id)}
-                                       className="text-xs text-rose-300 hover:text-rose-200 font-semibold"
-                                    >
-                                       Delete
-                                    </button>
-                                 </div>
-                              );
-                         })}
-              </div>
-           </div>
-
+           {/* Completed Feed */}
+           {completedTasks.length > 0 && (
+             <div className="opacity-50 hover:opacity-100 transition-opacity duration-500">
+                <h2 className="text-lg font-black text-white/60 mb-6 uppercase tracking-[0.3em] flex items-center gap-3">
+                   <span className="w-1.5 h-6 bg-emerald-500 rounded-full shadow-[0_0_10px_rgba(16,185,129,0.5)]"></span>
+                   Archived History
+                </h2>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                   {completedTasks.slice(0, 6).map((task) => (
+                      <div key={task.id} className="p-4 rounded-[24px] bg-white/5 border border-white/5 line-through decoration-white/20 flex items-center gap-3">
+                        <div className="w-6 h-6 rounded-full bg-emerald-500/10 text-emerald-400 flex items-center justify-center shrink-0">
+                          <FiCheck size={10} />
+                        </div>
+                        <span className="text-[11px] font-bold text-white/40 truncate italic">{task.title}</span>
+                      </div>
+                   ))}
+                </div>
+             </div>
+           )}
         </div>
 
-        {/* Right: Stats & Charts (4 columns) */}
+        {/* Right Info Panel (4 columns) */}
         <div className="col-span-12 lg:col-span-4 flex flex-col gap-6">
-           <ProgressChart title="Task Flow" />
-           <GlassCard>
-              <h4 className="text-sm font-bold text-slate-200 mb-4 uppercase tracking-widest opacity-60">Productivity Tip</h4>
-              <p className="text-slate-400 text-sm leading-relaxed italic">
-                 "Concentrate all your thoughts upon the work at hand. The sun's rays do not burn until brought to a focus."
-              </p>
-              <div className="mt-4 flex justify-end">
-                 <span className="text-[10px] text-violet-400 font-bold">— Alexander Graham Bell</span>
+           <GlassCard className="!p-8 text-center bg-linear-to-b from-violet-600/10 to-transparent border-violet-500/10 overflow-hidden relative group">
+              <div className="absolute inset-0 bg-violet-600/5 blur-3xl rounded-full translate-y-12 group-hover:translate-y-6 transition-transform" />
+              <div className="relative z-10 flex flex-col items-center">
+                <div className="w-20 h-20 rounded-[28px] bg-violet-500/10 border border-violet-500/20 flex items-center justify-center text-4xl mb-6 shadow-inner">🏆</div>
+                <h3 className="text-2xl font-black text-white mb-2 tracking-tight">Sync Mastery</h3>
+                <p className="text-sm text-slate-400 font-medium leading-relaxed mb-8 italic">
+                  "Your ability to orchestrate complex missions defines your rank. Proceed with precision."
+                </p>
+                <div className="w-full space-y-4">
+                  <div className="flex justify-between items-center text-[10px] font-black uppercase text-violet-400 text-left">
+                     <span>Rank: Pilot Class B</span>
+                     <span>850 XP to rank up</span>
+                  </div>
+                  <div className="h-2 w-full bg-white/5 rounded-full overflow-hidden border border-white/5">
+                     <div className="h-full bg-gradient-to-r from-violet-600 to-pink-500 w-[72%] shadow-[0_0_15px_rgba(139,92,246,0.5)]" />
+                  </div>
+                </div>
               </div>
            </GlassCard>
-           
-           <GlassCard glow="purple" className="flex flex-col items-center justify-center py-8 text-center bg-linear-to-br from-violet-600/10 to-pink-500/10">
-              <div className="w-16 h-16 rounded-full bg-violet-500/20 flex items-center justify-center text-3xl mb-4 border border-violet-500/30">
-                 🏆
-              </div>
-              <h4 className="text-lg font-bold text-white mb-1">Rank Up!</h4>
-              <p className="text-slate-400 text-xs px-6">Complete 3 more priority tasks to reach level 25.</p>
-              <div className="w-full px-8 mt-5">
-                 <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
-                    <div className="h-full bg-violet-500 w-[75%]" />
-                 </div>
+
+           <GlassCard className="!p-6 bg-white/5 border-white/5">
+              <h4 className="text-[10px] font-black text-white/40 uppercase tracking-[0.3em] mb-4">Command Broadcast</h4>
+              <p className="text-xs text-slate-400 leading-relaxed font-bold italic">
+                 "Orchestration is the bridge between intention and reality. Keep your deck clean, keep your head focused."
+              </p>
+              <div className="mt-4 flex justify-end">
+                 <span className="text-[9px] text-violet-400 font-extrabold tracking-widest uppercase">— SYSTEM CORE</span>
               </div>
            </GlassCard>
         </div>
