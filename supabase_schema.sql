@@ -18,6 +18,32 @@ CREATE TABLE IF NOT EXISTS public.team_members (
   UNIQUE(team_id, user_id)
 );
 
+CREATE TABLE IF NOT EXISTS public.todos (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  title TEXT NOT NULL,
+  description TEXT,
+  priority TEXT NOT NULL DEFAULT 'medium' CHECK (priority IN ('high', 'medium', 'low')),
+  completed BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE OR REPLACE FUNCTION public.set_todos_updated_at()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  NEW.updated_at = now();
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_todos_set_updated_at ON public.todos;
+CREATE TRIGGER on_todos_set_updated_at
+  BEFORE UPDATE ON public.todos
+  FOR EACH ROW
+  EXECUTE FUNCTION public.set_todos_updated_at();
+
 -- Profile table backed by Supabase Auth user id.
 CREATE TABLE IF NOT EXISTS public.profiles (
   id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
