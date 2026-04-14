@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useUserIdentity } from "@/lib/useUserIdentity";
+import { getApiBaseUrl } from "@/lib/apiBaseUrl";
 import { FiCheckCircle, FiCircle, FiClock, FiRefreshCw, FiTrash2, FiAlertCircle } from "react-icons/fi";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_TODO_API_BASE_URL || "http://localhost:8000";
+const API_BASE_URL = getApiBaseUrl();
 
 const PRIORITY_ORDER = { High: 0, Medium: 1, Low: 2 };
 const PRIORITY_BADGE = {

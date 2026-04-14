@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useUserIdentity } from "@/lib/useUserIdentity";
+import { getApiBaseUrl } from "@/lib/apiBaseUrl";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import {
   FiCalendar,
@@ -15,7 +16,7 @@ import {
   FiUserPlus,
 } from "react-icons/fi";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_TODO_API_BASE_URL || "http://localhost:8000";
+const API_BASE_URL = getApiBaseUrl();
 
 function formatDate(value) {
   if (!value) return "No deadline";

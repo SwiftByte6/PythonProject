@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
+import { getApiBaseUrl } from "@/lib/apiBaseUrl";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_TODO_API_BASE_URL || "http://127.0.0.1:8000";
+const API_BASE_URL = getApiBaseUrl();
 
 export async function PUT(request, { params }) {
   try {

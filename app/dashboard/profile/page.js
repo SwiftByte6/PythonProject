@@ -1,10 +1,13 @@
 "use client";
 
 import { supabase } from "@/lib/supabaseClient";
+import { getApiBaseUrl } from "@/lib/apiBaseUrl";
 import { useUserIdentity } from "@/lib/useUserIdentity";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { FiBriefcase, FiCheckCircle, FiExternalLink, FiLogOut, FiSearch, FiStar } from "react-icons/fi";
+
+const API_BASE_URL = getApiBaseUrl();
 
 export default function ProfilePage() {
    const router = useRouter();
@@ -25,11 +28,15 @@ export default function ProfilePage() {
          try {
             const qs = `?user_id=${encodeURIComponent(user.id)}`;
             const [goalsRes, todosRes] = await Promise.all([
-               fetch(`/api/goals${qs}`),
-               fetch(`/api/todos${qs}`),
+               fetch(`${API_BASE_URL}/goals${qs}`, { cache: "no-store" }),
+               fetch(`${API_BASE_URL}/todos${qs}`, { cache: "no-store" }),
             ]);
 
             if (!goalsRes.ok || !todosRes.ok) {
+               console.error("Profile data fetch failed", {
+                  goalsStatus: goalsRes.status,
+                  todosStatus: todosRes.status,
+               });
                return;
             }
 

@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useUserIdentity } from "@/lib/useUserIdentity";
+import { getApiBaseUrl } from "@/lib/apiBaseUrl";
 import { FiPlus, FiCheck, FiBarChart2, FiTrash2, FiAlertCircle } from "react-icons/fi";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_TODO_API_BASE_URL || "http://localhost:8000";
+const API_BASE_URL = getApiBaseUrl();
 
 const priorityConfig = {
    high: { color: "bg-rose-300 text-black", label: "High" },

@@ -51,26 +51,6 @@ https://your-vercel-app.vercel.app
 - Framework preset: **Next.js**
 - Root directory: repository root
 
-### Multi-service config
-If you are deploying both frontend and backend from one Vercel project, add `vercel.json` at the repo root:
-
-```json
-{
-	"experimentalServices": {
-		"frontend": {
-			"routePrefix": "/",
-			"framework": "nextjs"
-		},
-		"backend": {
-			"entrypoint": "backend",
-			"routePrefix": "/_/backend"
-		}
-	}
-}
-```
-
-If you keep the backend on Render, you do not need this file.
-
 ### Build settings
 - Build command: `pnpm build`
 - Install command: `pnpm install`
@@ -79,9 +59,10 @@ If you keep the backend on Render, you do not need this file.
 Set these in Vercel:
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `NEXT_PUBLIC_TODO_API_BASE_URL` = your Render backend URL
+- `NEXT_PUBLIC_TODO_API_BASE_URL` = `https://pythonproject-c1a2.onrender.com`
 - `NEXT_PUBLIC_LIVEBLOCKS_PUBLIC_KEY`
-- `NEXT_PUBLIC_TODO_API_BASE_URL` should point to the deployed backend origin, not localhost.
+- `NEXT_PUBLIC_TODO_API_BASE_URL` should point to the deployed backend origin, not localhost, and should not end with a trailing slash.
+- If you add or change env vars in Vercel, trigger a fresh production redeploy.
 
 Set these in the backend service if you deploy backend separately:
 - `SUPABASE_URL`
@@ -91,7 +72,7 @@ Set these in the backend service if you deploy backend separately:
 
 Example:
 ```text
-NEXT_PUBLIC_TODO_API_BASE_URL=https://your-backend.onrender.com
+NEXT_PUBLIC_TODO_API_BASE_URL=https://pythonproject-c1a2.onrender.com
 ```
 
 ### Verify frontend
@@ -143,6 +124,13 @@ If you still use local development:
 - Check `NEXT_PUBLIC_TODO_API_BASE_URL`
 - Confirm Render service is running
 - Confirm Render CORS includes your Vercel domain
+- Confirm the Vercel env var was added under the Production environment, not only Preview or Development
+- Redeploy the frontend after changing env vars
+
+### Vercel env var exists but requests still fail
+- Open the deployed frontend and confirm the request is going to `https://pythonproject-c1a2.onrender.com`
+- If it still points to localhost, the app needs a new production build
+- If it reaches Render but returns 4xx/5xx, check Render logs and CORS settings
 
 ### AI insights fail
 - Check `GEMINI_API_KEY`
