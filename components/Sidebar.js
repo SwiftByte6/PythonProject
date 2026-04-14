@@ -40,12 +40,7 @@ export default function Sidebar() {
 
   return (
     <aside
-      className="fixed z-50 flex flex-col items-center gap-3 
-      rounded-[28px] px-3 py-4
-      
-      bg-white/10
-      border border-white/20
-      shadow-[0_20px_60px_rgba(0,0,0,0.25)]"
+      className="fixed z-50 flex flex-col items-center gap-3 rounded-none border-2 border-black px-3 py-4 bg-white shadow-[6px_6px_0px_#000]"
       style={{
         "--sidebar-active-color": activeColorVar,
         "--sidebar-active-color-rgb": activeColorRgbVar,
@@ -57,10 +52,7 @@ export default function Sidebar() {
     >
       {/* Logo */}
       <div
-        className="mb-3 flex h-11 w-11 items-center justify-center 
-        rounded-2xl text-white
-        shadow-[0_0_25px_rgb(var(--sidebar-active-color-rgb)/0.6)]"
-        style={{ backgroundColor: "var(--sidebar-active-color)" }}
+        className="mb-3 flex h-11 w-11 items-center justify-center border-2 border-black text-black bg-[#f5d34e]"
       >
         <FiZap className="h-5 w-5" />
       </div>
@@ -77,27 +69,24 @@ export default function Sidebar() {
                 href={item.href}
                 className={`
                 relative flex items-center justify-center
-                w-11 h-11 rounded-2xl
+                w-11 h-11 border-2 border-black
                 transition-all duration-300
-                text-slate-400
+                text-black/70
 
-                hover:text-white
-                hover:scale-110
-                hover:bg-white/10
+                hover:text-black
+                hover:scale-105
+                hover:bg-[#e8eef9]
 
                 ${
                   isActive
-                    ? "text-white scale-110 shadow-lg"
+                    ? "text-black scale-105 shadow-[3px_3px_0px_#000]"
                     : ""
                 }
               `}
                 style={
                   isActive
                     ? {
-                        background:
-                          "rgb(var(--sidebar-active-color-rgb)/0.9)",
-                        boxShadow:
-                          "0 0 20px rgb(var(--sidebar-active-color-rgb)/0.4)",
+                        background: "#f5d34e",
                       }
                     : {}
                 }
@@ -107,9 +96,9 @@ export default function Sidebar() {
                 {/* Active pill */}
                 {isActive && (
                   <div
-                    className="absolute -right-3 h-6 w-1 rounded-full"
+                    className="absolute -right-3 h-6 w-1"
                     style={{
-                      background: "var(--sidebar-active-color)",
+                      background: "#111111",
                     }}
                   />
                 )}
@@ -122,11 +111,11 @@ export default function Sidebar() {
                 top-1/2 -translate-y-1/2
                 whitespace-nowrap
                 px-2.5 py-1
-                rounded-lg
+                border-2 border-black
                 text-xs
                 font-medium
-                bg-black/80
-                text-white
+                bg-white
+                text-black
                 opacity-0
                 transition-all
                 group-hover:opacity-100
@@ -146,13 +135,12 @@ export default function Sidebar() {
       {/* Settings */}
       <div className="group relative">
         <div
-          className="flex h-10 w-10 items-center justify-center 
-          rounded-xl 
-          text-slate-400
+          className="flex h-10 w-10 items-center justify-center border-2 border-black 
+          text-black/70
           transition-all
-          hover:text-white
-          hover:scale-110
-          hover:bg-white/10"
+          hover:text-black
+          hover:scale-105
+          hover:bg-[#e8eef9]"
         >
           <FiSettings className="h-4.5 w-4.5" />
         </div>
@@ -163,11 +151,11 @@ export default function Sidebar() {
           bottom-0
           whitespace-nowrap
           px-2.5 py-1
-          rounded-lg
+          border-2 border-black
           text-xs
           font-medium
-          bg-black/80
-          text-white
+          bg-white
+          text-black
           opacity-0
           transition-all
           group-hover:opacity-100

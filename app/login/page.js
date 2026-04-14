@@ -102,28 +102,25 @@ export default function LoginPage() {
   };
 
   return (
-    <main
-      className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-8 text-white"
-      style={{
-        backgroundImage:
-          "linear-gradient(180deg, rgba(11, 15, 25, 0.4) 0%, rgba(3, 5, 10, 0.55) 100%), url('/homebg.jpg')",
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-      }}
-    >
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.15),transparent_40%),radial-gradient(circle_at_80%_10%,rgba(120,180,255,0.18),transparent_40%)]" />
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#f7f3df] px-4 py-8 text-black">
+      <div className="pointer-events-none absolute -left-16 top-10 h-52 w-52 border-2 border-black bg-[#f5d34e]/60" />
+      <div className="pointer-events-none absolute -right-14 bottom-8 h-44 w-44 border-2 border-black bg-[#b9dcff]/60" />
+      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(17,17,17,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(17,17,17,0.04)_1px,transparent_1px)] bg-size-[42px_42px]" />
 
-      <section className="relative z-10 w-full max-w-md rounded-[22px] border border-white/20 bg-black/20 px-7 py-8 shadow-[0_20px_80px_rgba(0,0,0,0.45)] backdrop-blur-[10px] sm:px-9">
-        <h1 className="mb-8 text-center text-4xl font-bold tracking-tight">Login</h1>
+      <section className="relative z-10 w-full max-w-md border-2 border-black bg-white px-7 py-8 shadow-[8px_8px_0px_#000] sm:px-9">
+        <div className="mb-6 inline-flex border-2 border-black bg-[#f5d34e] px-3 py-1 text-[10px] font-black uppercase tracking-widest">
+          Welcome Back
+        </div>
+        <h1 className="mb-8 text-center text-4xl font-black tracking-tight uppercase">Login</h1>
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <label className="block">
-            <span className="mb-2 block text-sm font-semibold text-white/85">Email</span>
+            <span className="mb-2 block text-sm font-black uppercase tracking-widest text-black/80">Email</span>
             <input
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              className="w-full border-0 border-b border-black/70 bg-transparent px-0 pb-1.5 pt-1 text-sm text-white outline-none placeholder:text-white/45 focus:border-white"
+              className="w-full border-2 border-black bg-white px-3 py-2 text-sm text-black outline-none placeholder:text-black/40"
               placeholder="you@example.com"
               autoComplete="email"
               required
@@ -131,50 +128,50 @@ export default function LoginPage() {
           </label>
 
           <label className="block">
-            <span className="mb-2 block text-sm font-semibold text-white/85">Password</span>
+            <span className="mb-2 block text-sm font-black uppercase tracking-widest text-black/80">Password</span>
             <input
               type="password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              className="w-full border-0 border-b border-black/70 bg-transparent px-0 pb-1.5 pt-1 text-sm text-white outline-none placeholder:text-white/45 focus:border-white"
+              className="w-full border-2 border-black bg-white px-3 py-2 text-sm text-black outline-none placeholder:text-black/40"
               placeholder="••••••••"
               autoComplete="current-password"
               required
             />
           </label>
 
-          <div className="flex items-center justify-between gap-4 pt-1 text-sm font-semibold">
-            <label className="flex cursor-pointer items-center gap-2 text-white/85">
+          <div className="flex items-center justify-between gap-4 pt-1 text-sm font-bold">
+            <label className="flex cursor-pointer items-center gap-2 text-black/85">
               <input
                 type="checkbox"
                 checked={rememberMe}
                 onChange={(event) => setRememberMe(event.target.checked)}
-                className="h-3.5 w-3.5 rounded border border-black/70 bg-black/30 accent-black"
+                className="h-4 w-4 border-2 border-black accent-black"
               />
               Remember Me
             </label>
 
-            <Link href="/signup" className="text-white/90 transition hover:text-white">
+            <Link href="/signup" className="border-b-2 border-black text-black transition hover:text-black/70">
               Forgot Password
             </Link>
           </div>
 
           {error ? (
-            <p className="rounded-lg border border-red-300/20 bg-red-500/15 px-3 py-2 text-sm text-red-100">{error}</p>
+            <p className="border-2 border-black bg-rose-300 px-3 py-2 text-sm font-bold text-black">{error}</p>
           ) : null}
 
           <button
             type="submit"
             disabled={loading}
-            className="mt-2 w-full rounded-full bg-black px-5 py-2.5 text-lg font-bold text-white transition hover:bg-black/90 disabled:cursor-not-allowed disabled:opacity-70"
+            className="mt-2 w-full border-2 border-black bg-[#9fd3b2] px-5 py-2.5 text-base font-black uppercase tracking-widest text-black transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-70"
           >
             {loading ? "Logging in..." : "Log in"}
           </button>
         </form>
 
-        <p className="mt-3 text-center text-sm font-semibold text-white/90">
+        <p className="mt-4 text-center text-sm font-bold text-black/90">
           Don&apos;t have a account{" "}
-          <Link href="/signup" className="text-white underline underline-offset-2">
+          <Link href="/signup" className="border-b-2 border-black text-black">
             Register
           </Link>
         </p>
@@ -183,7 +180,7 @@ export default function LoginPage() {
           type="button"
           onClick={handleGoogleAuth}
           disabled={socialLoading}
-          className="mt-6 flex w-full items-center justify-center gap-3 rounded-full border border-white/30 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-70"
+          className="mt-6 flex w-full items-center justify-center gap-3 border-2 border-black bg-[#b9dcff] px-4 py-2.5 text-sm font-black uppercase tracking-widest text-black transition hover:bg-blue-300 disabled:cursor-not-allowed disabled:opacity-70"
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5">
             <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.2-1.4 3.6-5.5 3.6-3.3 0-6-2.8-6-6.2s2.7-6.2 6-6.2c1.9 0 3.2.8 3.9 1.5l2.7-2.6C16.9 2.6 14.7 1.7 12 1.7 6.8 1.7 2.6 6 2.6 11.3S6.8 20.9 12 20.9c6.9 0 9.1-4.9 9.1-7.4 0-.5 0-.9-.1-1.3H12Z" />

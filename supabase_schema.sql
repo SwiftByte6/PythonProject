@@ -18,15 +18,86 @@ CREATE TABLE IF NOT EXISTS public.team_members (
   UNIQUE(team_id, user_id)
 );
 
+CREATE TABLE IF NOT EXISTS public.collab_rooms (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  code TEXT NOT NULL UNIQUE,
+  created_by UUID,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_joined_at TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS idx_collab_rooms_code ON public.collab_rooms(code);
+
 CREATE TABLE IF NOT EXISTS public.todos (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   title TEXT NOT NULL,
   description TEXT,
   priority TEXT NOT NULL DEFAULT 'medium' CHECK (priority IN ('high', 'medium', 'low')),
   completed BOOLEAN NOT NULL DEFAULT FALSE,
+  due_date TIMESTAMPTZ,
+  completed_at TIMESTAMPTZ,
+  user_id UUID,
+  goal_id UUID,
+  goal_part_id UUID,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+CREATE TABLE IF NOT EXISTS public.goals (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  title TEXT NOT NULL,
+  description TEXT,
+  deadline DATE,
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'paused', 'completed')),
+  user_id UUID,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.goal_parts (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  goal_id UUID NOT NULL REFERENCES public.goals(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  description TEXT,
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'paused', 'completed')),
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.todos
+  ADD COLUMN IF NOT EXISTS user_id UUID,
+  ADD COLUMN IF NOT EXISTS goal_id UUID,
+  ADD COLUMN IF NOT EXISTS goal_part_id UUID;
+
+ALTER TABLE public.goals
+  ADD COLUMN IF NOT EXISTS user_id UUID;
+
+ALTER TABLE public.todos
+  DROP CONSTRAINT IF EXISTS todos_user_id_fkey,
+  ADD CONSTRAINT todos_user_id_fkey
+  FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+ALTER TABLE public.goals
+  DROP CONSTRAINT IF EXISTS goals_user_id_fkey,
+  ADD CONSTRAINT goals_user_id_fkey
+  FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+ALTER TABLE public.todos
+  DROP CONSTRAINT IF EXISTS todos_goal_id_fkey,
+  ADD CONSTRAINT todos_goal_id_fkey
+  FOREIGN KEY (goal_id) REFERENCES public.goals(id) ON DELETE SET NULL;
+
+ALTER TABLE public.todos
+  DROP CONSTRAINT IF EXISTS todos_goal_part_id_fkey,
+  ADD CONSTRAINT todos_goal_part_id_fkey
+  FOREIGN KEY (goal_part_id) REFERENCES public.goal_parts(id) ON DELETE SET NULL;
+
+CREATE INDEX IF NOT EXISTS idx_todos_goal_id ON public.todos(goal_id);
+CREATE INDEX IF NOT EXISTS idx_todos_goal_part_id ON public.todos(goal_part_id);
+CREATE INDEX IF NOT EXISTS idx_todos_user_id ON public.todos(user_id);
+CREATE INDEX IF NOT EXISTS idx_goals_user_id ON public.goals(user_id);
+CREATE INDEX IF NOT EXISTS idx_goal_parts_goal_id ON public.goal_parts(goal_id);
 
 CREATE OR REPLACE FUNCTION public.set_todos_updated_at()
 RETURNS TRIGGER
@@ -43,6 +114,28 @@ CREATE TRIGGER on_todos_set_updated_at
   BEFORE UPDATE ON public.todos
   FOR EACH ROW
   EXECUTE FUNCTION public.set_todos_updated_at();
+
+CREATE OR REPLACE FUNCTION public.set_goals_updated_at()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  NEW.updated_at = now();
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_goals_set_updated_at ON public.goals;
+CREATE TRIGGER on_goals_set_updated_at
+  BEFORE UPDATE ON public.goals
+  FOR EACH ROW
+  EXECUTE FUNCTION public.set_goals_updated_at();
+
+DROP TRIGGER IF EXISTS on_goal_parts_set_updated_at ON public.goal_parts;
+CREATE TRIGGER on_goal_parts_set_updated_at
+  BEFORE UPDATE ON public.goal_parts
+  FOR EACH ROW
+  EXECUTE FUNCTION public.set_goals_updated_at();
 
 -- Profile table backed by Supabase Auth user id.
 CREATE TABLE IF NOT EXISTS public.profiles (
@@ -178,3 +271,54 @@ BEGIN;
   CREATE PUBLICATION supabase_realtime;
 COMMIT;
 ALTER PUBLICATION supabase_realtime ADD TABLE canvas_elements;
+
+-- Behavioral Analysis Tables
+CREATE TABLE IF NOT EXISTS public.user_behavior_logs (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+  date DATE NOT NULL,
+  tasks_assigned INTEGER DEFAULT 0,
+  tasks_completed INTEGER DEFAULT 0,
+  completion_rate FLOAT DEFAULT 0,
+  avg_completion_time_hrs FLOAT DEFAULT 0,
+  procrastination_score FLOAT DEFAULT 0,
+  consistency_score FLOAT DEFAULT 0,
+  overdue_count INTEGER DEFAULT 0,
+  focus_window_start INTEGER, -- hour of day
+  focus_window_end INTEGER,   -- hour of day
+  created_at TIMESTAMPTZ DEFAULT now(),
+  UNIQUE(user_id, date)
+);
+
+CREATE TABLE IF NOT EXISTS public.user_behavior_predictions (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+  productivity_score INTEGER DEFAULT 0,
+  burnout_risk TEXT DEFAULT 'low' CHECK (burnout_risk IN ('low', 'medium', 'high')),
+  recommended_daily_tasks INTEGER DEFAULT 5,
+  best_focus_time TEXT,
+  prediction_data JSONB, -- stores extra metadata like task completion probabilities
+  created_at TIMESTAMPTZ DEFAULT now(),
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- Trigger to automatically set completed_at when completed becomes true
+CREATE OR REPLACE FUNCTION public.set_todos_completed_at()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  IF NEW.completed = TRUE AND (OLD.completed IS NULL OR OLD.completed = FALSE) THEN
+    NEW.completed_at = now();
+  ELSIF NEW.completed = FALSE THEN
+    NEW.completed_at = NULL;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_todos_set_completed_at ON public.todos;
+CREATE TRIGGER on_todos_set_completed_at
+  BEFORE UPDATE ON public.todos
+  FOR EACH ROW
+  EXECUTE FUNCTION public.set_todos_completed_at();

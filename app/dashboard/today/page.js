@@ -1,27 +1,86 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import GlassCard from "@/components/GlassCard";
-import { FiTarget, FiClock, FiActivity, FiCheckCircle, FiZap, FiTrash2, FiEdit3 } from "react-icons/fi";
+import { useEffect, useMemo, useState } from "react";
+import { useUserIdentity } from "@/lib/useUserIdentity";
+import { FiCheckCircle, FiCircle, FiClock, FiRefreshCw, FiTrash2, FiAlertCircle } from "react-icons/fi";
 
-const STREAK_DAYS = 12;
+const API_BASE_URL = process.env.NEXT_PUBLIC_TODO_API_BASE_URL || "http://localhost:8000";
 
 const PRIORITY_ORDER = { High: 0, Medium: 1, Low: 2 };
-const PRIORITY_COLORS = {
-  High: "bg-rose-500",
-  Medium: "bg-amber-500",
-  Low: "bg-emerald-500",
+const PRIORITY_BADGE = {
+  High: "bg-rose-300 text-black",
+  Medium: "bg-amber-300 text-black",
+  Low: "bg-emerald-300 text-black",
 };
 
-const INITIAL_TASKS = [
-  { id: "t1", title: "Finalize API rollout checklist", priority: "High", time: "09:30", tag: "Work", completed: false },
-  { id: "t2", title: "Prepare stakeholder update", priority: "High", time: "11:00", tag: "Work", completed: false },
-  { id: "t3", title: "Deep study block: auth flow", priority: "Medium", time: "14:30", tag: "Study", completed: false },
-  { id: "t4", title: "Review open pull requests", priority: "Medium", time: "16:00", tag: "Work", completed: false },
-  { id: "t5", title: "Plan tomorrow priorities", priority: "Low", time: "20:30", tag: "Personal", completed: false },
-  { id: "t6", title: "Inbox cleanup sprint", priority: "Low", time: "18:15", tag: "Admin", completed: true },
-  { id: "t7", title: "Walk and reset", priority: "Low", time: "19:15", tag: "Health", completed: true },
-];
+// Sound effect function for task completion
+function playCompletionSound() {
+  try {
+    const audio = new Audio("/task-completer.mp3");
+    audio.play().catch((err) => {
+      console.log("Audio playback failed:", err);
+    });
+  } catch (err) {
+    console.log("Audio playback not available");
+  }
+}
+
+function toPriorityLabel(priority) {
+  if (priority === "high") return "High";
+  if (priority === "low") return "Low";
+  return "Medium";
+}
+
+function isDateToday(value) {
+  if (!value) return false;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return false;
+
+  const now = new Date();
+  return (
+    date.getFullYear() === now.getFullYear() &&
+    date.getMonth() === now.getMonth() &&
+    date.getDate() === now.getDate()
+  );
+}
+
+function isDateOverdue(value) {
+  if (!value) return false;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return false;
+  
+  const now = new Date();
+  return date < now && !isDateToday(value);
+}
+
+function isDateUpcoming(value) {
+  if (!value) return false;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return false;
+  
+  const now = new Date();
+  return date > now && !isDateToday(value);
+}
+
+function toTime24FromDate(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const h = String(date.getHours()).padStart(2, "0");
+  const m = String(date.getMinutes()).padStart(2, "0");
+  return `${h}:${m}`;
+}
+
+function toTodayTask(todo) {
+  return {
+    id: todo.id,
+    title: todo.title,
+    priority: toPriorityLabel(todo.priority),
+    time: toTime24FromDate(todo.created_at),
+    dueDate: todo.created_at,
+    completed: Boolean(todo.completed),
+  };
+}
 
 function to12Hour(time24) {
   if (!time24) return "No time";
@@ -41,239 +100,300 @@ function getTimeLeft() {
   return `${h}h ${m}m left`;
 }
 
+function formatDueDate(value) {
+  if (!value) return "No date";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "No date";
+  
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const tomorrow = new Date(today);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  
+  date.setHours(0, 0, 0, 0);
+  
+  if (date.getTime() === today.getTime()) {
+    return "Due: Today";
+  } else if (date.getTime() === tomorrow.getTime()) {
+    return "Due: Tomorrow";
+  } else if (date < today) {
+    return "Due: Yesterday";
+  } else {
+    const options = { month: "short", day: "numeric" };
+    return `Due: ${date.toLocaleDateString("en-US", options)}`;
+  }
+}
+
 export default function TodayPage() {
-  const [tasks, setTasks] = useState(INITIAL_TASKS);
-  const [focusMode, setFocusMode] = useState(false);
-  const [showCompleted, setShowCompleted] = useState(false);
-  const [activeTaskId, setActiveTaskId] = useState("");
+  const user = useUserIdentity();
+  const [allTasks, setAllTasks] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [activeTab, setActiveTab] = useState("all");
 
-  const completedTasks = useMemo(() => tasks.filter((task) => task.completed), [tasks]);
-  const openTasks = useMemo(() => tasks.filter((task) => !task.completed), [tasks]);
+  async function loadAllTasks() {
+    if (!user?.id) {
+      setAllTasks([]);
+      setLoading(false);
+      return;
+    }
 
-  const sortedOpenTasks = useMemo(() => {
-    return [...openTasks].sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority]);
-  }, [openTasks]);
+    setLoading(true);
+    setError("");
+    try {
+      const response = await fetch(`${API_BASE_URL}/todos?user_id=${encodeURIComponent(user.id)}`, { cache: "no-store" });
+      if (!response.ok) {
+        throw new Error("Failed to fetch todos");
+      }
 
-  const focusTasks = useMemo(() => sortedOpenTasks.slice(0, 3), [sortedOpenTasks]);
-  const focusTaskIds = useMemo(() => new Set(focusTasks.map((task) => task.id)), [focusTasks]);
-
-  const actionTasks = useMemo(() => sortedOpenTasks.filter((task) => !focusTaskIds.has(task.id)), [sortedOpenTasks, focusTaskIds]);
-
-  const defaultActiveId = focusTasks[0]?.id || "";
-  const highlightedTaskId = activeTaskId || defaultActiveId;
-
-  const progressValue = tasks.length ? Math.round((completedTasks.length / tasks.length) * 100) : 0;
-
-  function toggleTask(taskId) {
-    setTasks((prev) =>
-      prev.map((task) =>
-        task.id === taskId ? { ...task, completed: !task.completed } : task
-      )
-    );
+      const data = await response.json();
+      const tasks = (Array.isArray(data) ? data : []).map(toTodayTask);
+      setAllTasks(tasks);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load todos");
+      setAllTasks([]);
+    } finally {
+      setLoading(false);
+    }
   }
 
-  function deleteTask(taskId) {
-    setTasks((prev) => prev.filter((task) => task.id !== taskId));
-    setActiveTaskId((prev) => (prev === taskId ? "" : prev));
-  }
+  useEffect(() => {
+    loadAllTasks();
+  }, [user?.id]);
 
-  function editTask(taskId) {
-    const current = tasks.find((task) => task.id === taskId);
+  const todayTasks = useMemo(() => allTasks.filter((task) => isDateToday(task.dueDate) && !task.completed), [allTasks]);
+  const upcomingTasks = useMemo(() => allTasks.filter((task) => isDateUpcoming(task.dueDate) && !task.completed), [allTasks]);
+  const completedTasks = useMemo(() => allTasks.filter((task) => task.completed), [allTasks]);
+  const overdueTasks = useMemo(() => allTasks.filter((task) => isDateOverdue(task.dueDate) && !task.completed), [allTasks]);
+
+  const filteredTasks = useMemo(() => {
+    let tasks = [...allTasks];
+    
+    switch (activeTab) {
+      case "today":
+        tasks = tasks.filter((task) => isDateToday(task.dueDate) && !task.completed);
+        break;
+      case "upcoming":
+        tasks = tasks.filter((task) => isDateUpcoming(task.dueDate) && !task.completed);
+        break;
+      case "completed":
+        tasks = tasks.filter((task) => task.completed);
+        break;
+      case "overdue":
+        tasks = tasks.filter((task) => isDateOverdue(task.dueDate) && !task.completed);
+        break;
+      default:
+        break;
+    }
+    
+    return tasks.sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority]);
+  }, [allTasks, activeTab]);
+
+  const progressValue = allTasks.length ? Math.round((completedTasks.length / allTasks.length) * 100) : 0;
+
+  async function toggleTask(taskId) {
+    const current = allTasks.find((task) => task.id === taskId);
     if (!current) return;
-    const next = window.prompt("Edit mission:", current.title);
-    if (!next || !next.trim()) return;
 
-    setTasks((prev) =>
-      prev.map((task) =>
-        task.id === taskId ? { ...task, title: next.trim() } : task
-      )
-    );
+    try {
+      const response = await fetch(`${API_BASE_URL}/todos/${taskId}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ completed: !current.completed }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to update todo");
+      }
+
+      const updated = await response.json();
+      setAllTasks((prev) => prev.map((task) => (task.id === taskId ? toTodayTask(updated) : task)));
+      
+      // Play sound if task was completed
+      if (!current.completed) {
+        playCompletionSound();
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update todo");
+    }
   }
+
+  async function deleteTask(taskId) {
+    try {
+      const response = await fetch(`${API_BASE_URL}/todos/${taskId}`, {
+        method: "DELETE",
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to delete todo");
+      }
+
+      setAllTasks((prev) => prev.filter((task) => task.id !== taskId));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete todo");
+    }
+  }
+
+  const tabButtonClass = (tab) =>
+    `rounded-none border-2 border-black px-4 py-2 text-xs font-black uppercase tracking-widest transition-all ${
+      activeTab === tab
+        ? "bg-[#f5d34e] text-black"
+        : "bg-white text-black/70 hover:bg-[#e8eef9]"
+    }`;
+
+  const tabs = [
+    { id: "all", label: "All", count: allTasks.length },
+    { id: "today", label: "Today", count: todayTasks.length },
+    { id: "upcoming", label: "Upcoming", count: upcomingTasks.length },
+    { id: "completed", label: "Completed", count: completedTasks.length },
+    { id: "overdue", label: "Overdue", count: overdueTasks.length },
+  ];
 
   return (
-    <div className="flex flex-col gap-6 animate-fade-in pb-10">
-      {/* Header section */}
-      <GlassCard className="!p-8 bg-gradient-to-br from-violet-600/10 to-transparent border-white/15 overflow-hidden relative">
-        <div className="absolute -top-10 -right-10 w-40 h-40 bg-violet-500/10 rounded-full blur-3xl animate-pulse" />
-        
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 relative z-10">
-          <div className="space-y-1">
-            <h1 className="text-4xl font-black tracking-tight text-white sm:text-5xl leading-tight inline-flex items-center gap-4">
-              Mission Control
-              <span className="text-sm bg-violet-500/20 text-violet-300 font-bold px-3 py-1 rounded-full border border-violet-500/20">Active</span>
-            </h1>
-            <p className="text-slate-400 font-medium tracking-wide">Sync your day, crush your goals.</p>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <div className="text-right">
-              <div className="text-2xl font-black text-white leading-none">{progressValue}%</div>
-              <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">Daily Sync</div>
+    <div className="flex flex-col gap-6 pb-10">
+      {/* Header with Yellow Block */}
+      <div className="border-2 border-black bg-[#f5d34e] px-5 py-3">
+        <div className="flex flex-col gap-3">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h1 className="text-4xl font-black leading-none mb-1">Today</h1>
+              <p className="text-xs font-bold uppercase tracking-widest text-black/70">Daily Task Overview</p>
             </div>
             <button
-              onClick={() => setFocusMode(!focusMode)}
-              className={`px-6 py-3 rounded-2xl font-black text-sm transition-all duration-300 transform active:scale-95 ${
-                focusMode 
-                ? "bg-violet-500 text-white shadow-[0_0_20px_rgba(139,92,246,0.4)]" 
-                : "bg-white/5 text-white border border-white/10 hover:bg-white/10"
-              }`}
+              onClick={loadAllTasks}
+              className="shrink-0 inline-flex items-center gap-2 border-2 border-black bg-white px-3 py-2 text-xs font-black uppercase tracking-widest hover:bg-[#e8eef9] transition-all"
             >
-              {focusMode ? "Focus Active" : "Start Focus"}
+              <FiRefreshCw size={14} />
+              Refresh
             </button>
           </div>
-        </div>
 
-        <div className="mt-8 h-2 w-full bg-white/5 rounded-full overflow-hidden border border-white/5">
-          <div
-            className="h-full bg-gradient-to-r from-violet-500 via-pink-500 to-violet-500 transition-all duration-1000 ease-out shadow-[0_0_15px_rgba(139,92,246,0.5)]"
-            style={{ width: `${progressValue}%` }}
-          />
+          {/* Stat Pills */}
+          <div className="flex flex-wrap gap-2">
+            <span className="border-2 border-black bg-white px-3 py-1 text-xs font-black uppercase">
+              Today {todayTasks.length}
+            </span>
+            <span className="border-2 border-black bg-white px-3 py-1 text-xs font-black uppercase">
+              Upcoming {upcomingTasks.length}
+            </span>
+            <span className="border-2 border-black bg-white px-3 py-1 text-xs font-black uppercase">
+              Completed {completedTasks.length}
+            </span>
+            <span className="border-2 border-black bg-white px-3 py-1 text-xs font-black uppercase">
+              Overdue {overdueTasks.length}
+            </span>
+            <span className="border-2 border-black bg-white px-3 py-1 text-xs font-black uppercase">
+              Total {allTasks.length}
+            </span>
+          </div>
         </div>
-      </GlassCard>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <GlassCard className="flex items-center gap-4 !bg-white/5 border-white/5">
-          <div className="p-3 rounded-2xl bg-violet-500/10 text-violet-400"><FiClock size={20} /></div>
-          <div>
-            <div className="text-lg font-black text-white leading-none">{getTimeLeft()}</div>
-            <div className="text-[10px] font-bold text-slate-500 uppercase mt-1">Time Remaining</div>
-          </div>
-        </GlassCard>
-        <GlassCard className="flex items-center gap-4 !bg-white/5 border-white/5">
-          <div className="p-3 rounded-2xl bg-pink-500/10 text-pink-400"><FiActivity size={20} /></div>
-          <div>
-            <div className="text-lg font-black text-white leading-none">{openTasks.length}</div>
-            <div className="text-[10px] font-bold text-slate-500 uppercase mt-1">Pending Missions</div>
-          </div>
-        </GlassCard>
-        <GlassCard className="flex items-center gap-4 !bg-white/5 border-white/5">
-          <div className="p-3 rounded-2xl bg-emerald-500/10 text-emerald-400"><FiZap size={20} /></div>
-          <div>
-            <div className="text-lg font-black text-white leading-none">{STREAK_DAYS} Days</div>
-            <div className="text-[10px] font-bold text-slate-500 uppercase mt-1">Current Streak</div>
-          </div>
-        </GlassCard>
       </div>
 
-      <div className="grid grid-cols-12 gap-8">
-        <div className="col-span-12 lg:col-span-8 space-y-8">
-          <section>
-            <h2 className="text-xl font-black text-white mb-6 flex items-center gap-3">
-              <span className="p-2 rounded-xl bg-violet-500/10 text-violet-400"><FiTarget size={18} /></span>
-              High-Priority Targets
-            </h2>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {focusTasks.map((task) => (
-                <article
-                  key={task.id}
-                  onClick={() => setActiveTaskId(task.id)}
-                  className={`group relative cursor-pointer overflow-hidden rounded-[28px] border p-5 transition-all duration-300 ${
-                    task.id === highlightedTaskId
-                    ? "bg-white/15 border-violet-500/40 shadow-xl -translate-y-1"
-                    : "bg-white/5 border-white/10 hover:bg-white/10"
-                  } ${focusMode && task.id !== highlightedTaskId ? "opacity-30 blur-[1px]" : "opacity-100"}`}
-                >
-                  <div className="flex justify-between items-start mb-4">
-                    <span className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest text-white border border-white/10 ${PRIORITY_COLORS[task.priority]}`}>
-                      {task.priority}
-                    </span>
-                    <span className="text-[10px] font-bold text-white/40">{to12Hour(task.time)}</span>
-                  </div>
-                  <h3 className="text-lg font-black text-white leading-tight min-h-[3rem] tracking-tight">{task.title}</h3>
-                  <div className="mt-4 flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase text-violet-400/70">{task.tag}</span>
-                    <button 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleTask(task.id);
-                      }}
-                      className="p-2 rounded-xl bg-white/5 hover:bg-emerald-500/20 text-white/40 hover:text-emerald-400 transition-colors"
-                    >
-                      <FiCheckCircle size={16} />
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
+      {/* Tab Buttons */}
+      <div className="flex flex-wrap gap-2">
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            className={tabButtonClass(tab.id)}
+          >
+            {tab.label} ({tab.count})
+          </button>
+        ))}
+      </div>
 
-          <section>
-            <h2 className="text-xl font-black text-white mb-6 flex items-center gap-3">
-              <span className="p-2 rounded-xl bg-blue-500/10 text-blue-400"><FiActivity size={18} /></span>
-              General Task Deck
-            </h2>
-            <div className="space-y-3">
-              {actionTasks.map((task) => (
-                <div 
-                  key={task.id} 
-                  className={`group flex items-center gap-4 rounded-[24px] border border-white/10 bg-white/5 p-4 transition-all hover:bg-white/10 ${focusMode ? "opacity-30 blur-[1px]" : "opacity-100"}`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={task.completed}
-                    onChange={() => toggleTask(task.id)}
-                    className="h-5 w-5 cursor-pointer rounded-lg accent-violet-500"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <h4 className="truncate text-sm font-bold text-white/90">{task.title}</h4>
-                    <div className="flex gap-4 mt-1">
-                      <span className="text-[10px] font-bold text-white/40 uppercase">{to12Hour(task.time)}</span>
-                      <span className="text-[10px] font-bold text-violet-400/60 uppercase">{task.tag}</span>
-                    </div>
-                  </div>
-                  <div className="flex gap-2 transition-all duration-300 translate-x-4 opacity-0 group-hover:translate-x-0 group-hover:opacity-100 font-bold uppercase tracking-tighter">
-                    <button onClick={() => editTask(task.id)} className="p-2 hover:bg-white/10 rounded-lg text-white/40 hover:text-white"><FiEdit3 size={14} /></button>
-                    <button onClick={() => deleteTask(task.id)} className="p-2 hover:bg-rose-500/10 rounded-lg text-white/40 hover:text-rose-400"><FiTrash2 size={14} /></button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
+      {/* Error Message */}
+      {error && (
+        <div className="border-2 border-black bg-rose-300 px-4 py-3">
+          <p className="text-sm font-bold text-black">{error}</p>
         </div>
+      )}
 
-        <aside className="col-span-12 lg:col-span-4 space-y-6">
-          <GlassCard className="!bg-white/5 border-white/10 relative overflow-hidden group">
-            <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 rounded-full blur-2xl group-hover:bg-emerald-500/10 transition-colors" />
-            <h3 className="text-sm font-black text-white/60 mb-6 uppercase tracking-[0.2em] flex items-center justify-between">
-              Archives
-              <button 
-                onClick={() => setShowCompleted(!showCompleted)} 
-                className="text-[10px] text-violet-400 hover:text-violet-300"
+      {/* Tasks Section */}
+      <div className="border-2 border-black bg-white">
+        <div className="border-b-2 border-black px-5 py-3 flex items-center justify-between">
+          <h2 className="text-2xl font-black text-black capitalize">
+            {tabs.find((t) => t.id === activeTab)?.label} Tasks
+          </h2>
+          <div className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-black">
+            <FiClock size={14} />
+            {getTimeLeft()}
+          </div>
+        </div>
+        <div className="px-5 py-4">
+
+        {loading ? (
+          <div className="py-20 flex justify-center">
+            <div className="h-10 w-10 rounded-full border-3 border-black border-t-transparent animate-spin" />
+          </div>
+        ) : filteredTasks.length > 0 ? (
+          <div className="space-y-3">
+            {filteredTasks.map((task) => (
+              <div
+                key={task.id}
+                className="grid grid-cols-[auto_1fr_auto] items-center gap-3 border-2 border-black bg-white p-3 transition-all hover:shadow-md"
               >
-                {showCompleted ? "Hide" : "Expand"}
-              </button>
-            </h3>
-            {showCompleted ? (
-              <div className="space-y-3">
-                {completedTasks.length > 0 ? (
-                  completedTasks.map((task) => (
-                    <div key={task.id} className="flex items-center gap-3 opacity-50 hover:opacity-100 transition-opacity">
-                      <div className="p-1 rounded bg-emerald-500/20 text-emerald-400"><FiCheckCircle size={12} /></div>
-                      <span className="text-xs font-medium text-white/80 line-through truncate">{task.title}</span>
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-xs text-white/20 italic">No missions completed yet today.</p>
-                )}
-              </div>
-            ) : (
-              <div className="flex flex-col items-center py-6 text-center">
-                <div className="text-3xl mb-2">📦</div>
-                <p className="text-[10px] font-bold text-white/30 uppercase tracking-widest">{completedTasks.length} missions stored</p>
-              </div>
-            )}
-          </GlassCard>
+                <button
+                  onClick={() => toggleTask(task.id)}
+                  className={`shrink-0 transition-all ${task.completed ? "text-emerald-600" : "text-black hover:text-emerald-600"}`}
+                  aria-label={task.completed ? "Mark task incomplete" : "Mark task complete"}
+                >
+                  {task.completed ? <FiCheckCircle size={20} /> : <FiCircle size={20} />}
+                </button>
 
-          <GlassCard className="!bg-linear-to-br from-violet-600/5 to-pink-500/5 border-white/10">
-            <h3 className="text-sm font-black text-white/60 mb-4 uppercase tracking-[0.2em]">Pilot Note</h3>
-            <p className="text-xs text-slate-400 leading-relaxed font-medium italic">
-              "The sky is not the limit; your focus is. Realign your trajectory and proceed with maximum efficiency."
-            </p>
-            <div className="mt-4 flex justify-end">
-              <span className="text-[9px] font-black tracking-widest text-violet-400/60 uppercase">— Mission Command</span>
+                <div className="min-w-0">
+                  <p className={`truncate text-sm font-bold transition-all ${task.completed ? "text-black/40 line-through" : "text-black"}`}>
+                    {task.title}
+                  </p>
+                  <p className="mt-1 text-xs font-bold uppercase tracking-widest text-black/60">
+                    {formatDueDate(task.dueDate)}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className={`border-2 border-black px-2 py-1 text-[9px] font-black uppercase tracking-widest transition-all ${PRIORITY_BADGE[task.priority]}`}>
+                    {task.priority}
+                  </span>
+                  <button
+                    onClick={() => deleteTask(task.id)}
+                    className="p-1.5 text-black/40 hover:text-black hover:bg-rose-300 transition-all border-2 border-transparent hover:border-black"
+                    aria-label="Delete task"
+                  >
+                    <FiTrash2 size={16} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="border-2 border-dashed border-black bg-[#f5f5f5] p-8 text-center">
+            <p className="text-base font-bold text-black">No {activeTab === "all" ? "tasks" : activeTab} tasks found.</p>
+            <p className="text-xs font-bold uppercase tracking-widest text-black/60 mt-2">Create tasks to get started</p>
+          </div>
+        )}
+        </div>
+      </div>
+
+      {/* Progress Bar */}
+      <div className="border-2 border-black bg-[#9fd3b2] px-5 py-4">
+        <div className="flex items-center gap-4 justify-between">
+          <div className="grow">
+            <div className="h-3 w-full border-2 border-black bg-white overflow-hidden">
+              <div
+                className="h-full bg-black transition-all duration-700"
+                style={{ width: `${progressValue}%` }}
+              />
             </div>
-          </GlassCard>
-        </aside>
+            <p className="mt-3 text-sm font-bold text-black">
+              Daily progress: <span className="font-black text-lg">{progressValue}%</span> complete
+            </p>
+          </div>
+          <div className="text-4xl font-black text-black tabular-nums shrink-0">
+            {Math.round((completedTasks.length / Math.max(allTasks.length, 1)) * 100)}%
+          </div>
+        </div>
       </div>
     </div>
   );

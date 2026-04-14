@@ -69,3 +69,17 @@ async def get_burnout_assessment(user_id: UUID):
     except Exception as e:
         logger.error(f"Burnout assessment error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+@router.get("/productivity-intelligence/{user_id}")
+async def get_productivity_intelligence(user_id: UUID):
+    """
+    Return structured productivity intelligence for the user.
+    Response follows the fixed JSON schema used by the frontend intelligence layer.
+    """
+    try:
+        return rag_system.analyze_productivity_intelligence(str(user_id))
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Productivity intelligence error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))

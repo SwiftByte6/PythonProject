@@ -28,16 +28,17 @@ class SupabaseDataRetriever:
             # First try full schema, then fallback for installations without due_date.
             try:
                 response = self.supabase.table("todos").select(
-                    "id, title, description, priority, completed, due_date, completed_at, created_at"
+                    "id, title, description, priority, completed, due_date, completed_at, created_at, goal_id"
                 ).eq("user_id", user_id).gte("created_at", date_limit.isoformat()).execute()
             except Exception:
                 response = self.supabase.table("todos").select(
-                    "id, title, description, priority, completed, completed_at, created_at"
+                    "id, title, description, priority, completed, completed_at, created_at, goal_id"
                 ).eq("user_id", user_id).gte("created_at", date_limit.isoformat()).execute()
 
             rows = response.data if response.data else []
             for row in rows:
                 row.setdefault("due_date", None)
+                row.setdefault("goal_id", None)
             return rows
         except Exception as e:
             logger.error(f"Error fetching todos for user {user_id}: {e}")
@@ -124,10 +125,29 @@ class SupabaseDataRetriever:
             
             # Unique days with activity
             days_active = set()
+            completion_hour_counts = {}
             for todo in todos:
                 created_at = self._parse_iso_datetime(todo.get("created_at"))
                 if created_at is not None:
                     days_active.add(created_at.date())
+
+                completed_at = self._parse_iso_datetime(todo.get("completed_at"))
+                if completed_at is not None:
+                    hour = completed_at.hour
+                    if 5 <= hour <= 11:
+                        bucket = "morning"
+                    elif 12 <= hour <= 16:
+                        bucket = "afternoon"
+                    elif 17 <= hour <= 21:
+                        bucket = "evening"
+                    else:
+                        bucket = "night"
+                    completion_hour_counts[bucket] = completion_hour_counts.get(bucket, 0) + 1
+
+            average_tasks_per_day = round(total_tasks / max(days, 1), 2)
+            peak_completion_time = None
+            if completion_hour_counts:
+                peak_completion_time = max(completion_hour_counts, key=completion_hour_counts.get)
             
             return {
                 "total_tasks": total_tasks,
@@ -137,7 +157,9 @@ class SupabaseDataRetriever:
                 "overdue_count": overdue_count,
                 "avg_priority_score": round(avg_priority_score, 2),
                 "days_active": len(days_active),
-                "observation_period_days": days
+                "observation_period_days": days,
+                "peak_completion_time": peak_completion_time,
+                "average_tasks_per_day": average_tasks_per_day,
             }
         except Exception as e:
             logger.error(f"Error calculating behavior summary for user {user_id}: {e}")

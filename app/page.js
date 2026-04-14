@@ -8,63 +8,52 @@ export default function GetStartedPage() {
   useEffect(() => { setMounted(true); }, []);
 
   return (
-    <div className="relative h-screen w-full flex items-center justify-center overflow-hidden font-sans">
-      {/* Anime background */}
-      <div className="anime-bg" />
+    <div className="relative h-screen w-full flex items-center justify-center overflow-hidden bg-[#f7f3df] px-4 text-black">
+      <div className="pointer-events-none absolute left-6 top-8 h-36 w-36 border-2 border-black bg-[#f5d34e]" />
+      <div className="pointer-events-none absolute right-8 top-16 h-28 w-28 border-2 border-black bg-[#ffd4d4]" />
+      <div className="pointer-events-none absolute bottom-10 left-10 h-44 w-44 border-2 border-black bg-[#b9dcff]" />
+      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(17,17,17,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(17,17,17,0.04)_1px,transparent_1px)] bg-size-[42px_42px]" />
 
-      {/* Floating orbs */}
-      <div className="fixed top-[8%] left-[12%] w-80 h-80 rounded-full bg-[radial-gradient(circle,rgba(139,92,246,0.18)_0%,transparent_70%)] blur-[40px] animate-float" />
-      <div className="fixed bottom-[12%] right-[8%] w-72 h-72 rounded-full bg-[radial-gradient(circle,rgba(236,72,153,0.15)_0%,transparent_70%)] blur-[40px] animate-float delay-1000" />
-      <div className="fixed top-[40%] right-[18%] w-50 h-50 rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.12)_0%,transparent_70%)] blur-[30px] animate-float delay-2000" />
-
-      {/* Main card */}
       <div
-        className={`relative z-10 glass rounded-3xl p-10 max-w-lg w-[90%] text-center transition-all duration-700 ${
+        className={`relative z-10 w-full max-w-2xl border-2 border-black bg-white p-8 text-center shadow-[10px_10px_0px_#000] transition-all duration-700 sm:p-10 ${
           mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
         }`}
       >
-        {/* Logo mark */}
         <div className="flex justify-center mb-6">
-          <div className="w-18 h-18 rounded-2xl bg-gradient-to-br from-[#7c3aed] to-[#db2777] flex items-center justify-center text-3xl shadow-[0_0_30px_rgba(124,58,237,0.6)] animate-float">
-            ✦
+          <div className="h-16 w-16 border-2 border-black bg-[#f5d34e] flex items-center justify-center text-3xl font-black shadow-[4px_4px_0px_#000]">
+            AI
           </div>
         </div>
 
-        <h1 className="gradient-text text-5xl font-extrabold mb-3 tracking-tight">
-          Life OS
+        <h1 className="text-5xl font-black mb-2 tracking-tight uppercase">
+          Productivity Intelligence
         </h1>
-        <p className="text-sm font-bold tracking-[0.2em] uppercase mb-4 text-[#8b5cf6]">
-          Your Personal Command Center
+        <p className="text-[11px] font-black tracking-[0.2em] uppercase mb-4 text-black/65">
+          Intelligent Productivity Management System
         </p>
-        <p className="text-slate-400 leading-relaxed mb-8 text-base">
-          An anime-inspired dashboard to track your tasks, goals, habits, and
-          growth — all in one stunning glassmorphic experience.
+        <p className="mx-auto max-w-xl leading-relaxed mb-8 text-sm font-semibold text-black/75">
+          Plan, execute, and improve with task analytics, behavioral tracking, and progress intelligence designed to help teams and individuals perform consistently.
         </p>
 
-        {/* Feature pills */}
         <div className="flex gap-2 justify-center flex-wrap mb-9">
-          {["📋 Tasks", "🎯 Goals", "📅 Calendar", "👥 Collab", "📊 Progress"].map((f) => (
-            <span key={f} className="badge badge-purple text-xs">{f}</span>
+          {["Task Analytics", "Behavior Tracking", "Goal Intelligence", "Collab Execution", "Performance Insights"].map((f) => (
+            <span key={f} className="border-2 border-black bg-[#f7f3df] px-3 py-1 text-[10px] font-black uppercase tracking-widest">{f}</span>
           ))}
         </div>
 
-        {/* CTA */}
         <div className="flex gap-3 justify-center">
-          <Link href="/login" id="get-started-btn" className="btn-primary no-underline text-sm px-8 py-3 rounded-xl font-semibold">
-            Get Started →
+          <Link href="/login" id="get-started-btn" className="no-underline text-xs px-7 py-3 border-2 border-black bg-[#9fd3b2] font-black uppercase tracking-widest hover:bg-emerald-300 transition-all">
+            Launch Platform
           </Link>
-          <Link href="/login" id="login-btn" className="btn-ghost no-underline text-sm px-8 py-3 rounded-xl font-semibold border border-[#8b5cf6]/20">
+          <Link href="/login" id="login-btn" className="no-underline text-xs px-7 py-3 border-2 border-black bg-[#b9dcff] font-black uppercase tracking-widest hover:bg-blue-300 transition-all">
             Sign In
           </Link>
         </div>
 
-        <p className="text-slate-500 text-xs mt-6 opacity-60">
-          No account required for demo • Frontend only
+        <p className="text-black/55 text-xs mt-6 font-bold uppercase tracking-widest">
+          Built for analytics-driven productivity and behavioral growth
         </p>
       </div>
-
-      {/* Decorative grid lines */}
-      <div className="fixed inset-0 z-1 pointer-events-none bg-[linear-gradient(rgba(139,92,246,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(139,92,246,0.04)_1px,transparent_1px)] bg-[length:60px_60px]" />
     </div>
   );
 }
