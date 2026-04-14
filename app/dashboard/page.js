@@ -23,14 +23,14 @@ export default function DashboardPage() {
 	const resolvedHero = isGirl ? "/FemaleHero.png" : isBoy ? "/MaleHero.png" : null;
 
 	return (
-		<section className="min-h-screen w-full px-0 pb-0 pt-0">
+		<section className="min-h-screen w-full px-0 pb-0 pt-15">
 			<div className="relative min-h-screen">
 				<div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.15),transparent_40%),radial-gradient(circle_at_70%_50%,rgba(255,255,255,0.08),transparent_45%)]" />
 
 				<div className="grid min-h-full gap-4 xl:grid-cols-[1fr_320px]">
 					<div className="relative flex flex-col gap-4 min-h-0">
 						{/**Upper hero banner section */}
-						<section className="relative overflow-hidden rounded-[32px] border border-white/20 bg-white/15 p-6 sm:p-10 shadow-2xl backdrop-blur-md">
+						<section className="relative  rounded-[32px] border border-white/20 bg-white/15 p-6 sm:p-10 shadow-2xl backdrop-blur-md">
 							<div className="relative z-10 max-w-md">
 								<h1 className="text-4xl font-black tracking-tight text-white sm:text-[3.8rem] leading-[1.1]">Today Task</h1>
 								<p className="mt-3 text-lg font-medium text-white/70 max-w-[280px]">Check your daily tasks and refine your schedules</p>
@@ -101,12 +101,11 @@ export default function DashboardPage() {
 					</div>
 
 					<aside className="relative flex flex-col gap-4">
-						<div className="sticky top-4 flex flex-col gap-4">
+						<div className="sticky top-0 flex flex-col gap-4 pb-4">
 							<ProfileMiniCard
 								name={user?.name}
 								role={isGirl ? "Girl / Designer" : "Boy / Designer"}
 								gender={gender}
-								streak="12 days"
 							/>
 							<CalendarMiniCard />
 						</div>
@@ -115,4 +114,4 @@ export default function DashboardPage() {
 			</div>
 		</section>
 	);
-}
+}

@@ -29,11 +29,12 @@ export default function DashboardLayout({ children }) {
 
       {/* Main content area */}
       <main
-        className="relative z-10 min-w-0 pb-4 pr-1 sm:pr-4"
+        className="relative z-10 min-w-0  pr-1 sm:pr-4 mb-10 pb-10"
         style={{
           marginLeft: "calc(var(--dashboard-sidebar-width) + 1.5rem)",
-          marginTop: "1rem",
+          
           minHeight: "calc(100vh - 2rem)",
+          
         }}
       >
         {children}
