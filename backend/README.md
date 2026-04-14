@@ -20,7 +20,7 @@ Copy `.env.example` to `.env` and fill these values:
 
 ```bash
 cd backend
-uvicorn main:app --reload --port 8000
+python -m uvicorn main:app --reload --port 8000
 ```
 
 ## Endpoints
