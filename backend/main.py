@@ -27,11 +27,14 @@ cors_origins = [
     if origin.strip()
 ]
 
+cors_origin_regex = r"https://.*\.vercel\.app"
+
 app = FastAPI(title="Collab Todos API", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins,
+    allow_origin_regex=cors_origin_regex,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
