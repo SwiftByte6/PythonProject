@@ -1,28 +1,66 @@
 import { NextResponse } from "next/server";
-import { getApiBaseUrl } from "@/lib/apiBaseUrl";
+import { createClient } from "@supabase/supabase-js";
 
-const API_BASE_URL = getApiBaseUrl();
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
+
+function getSupabase() {
+  if (!supabaseUrl || !supabaseAnonKey) {
+    throw new Error("Supabase is not configured.");
+  }
+  return createClient(supabaseUrl, supabaseAnonKey);
+}
 
 export async function GET(request) {
-  const { search } = new URL(request.url);
-
   try {
-    const response = await fetch(`${API_BASE_URL}/todos${search}`, {
-      cache: "no-store",
-      headers: {
-        Accept: "application/json",
-      },
-    });
+    const supabase = getSupabase();
+    const { searchParams } = new URL(request.url);
+    const userId = searchParams.get("user_id");
 
-    const text = await response.text();
+    let query = supabase.from("todos").select("*").order("created_at", { ascending: false });
+    if (userId) {
+      query = query.eq("user_id", userId);
+    }
 
-    return new NextResponse(text, {
-      status: response.status,
-      headers: {
-        "Content-Type": response.headers.get("content-type") || "application/json",
-      },
-    });
+    const { data, error } = await query;
+    if (error) {
+      return NextResponse.json({ message: error.message }, { status: 500 });
+    }
+
+    return NextResponse.json(data || [], { status: 200 });
   } catch (error) {
-    return NextResponse.json({ message: "Failed to reach backend todos API" }, { status: 502 });
+    return NextResponse.json({ message: error.message || "Failed to fetch todos" }, { status: 500 });
+  }
+}
+
+export async function POST(request) {
+  try {
+    const supabase = getSupabase();
+    const body = await request.json();
+
+    const payload = {
+      title: body.title,
+      description: body.description ?? null,
+      priority: body.priority || "medium",
+      completed: Boolean(body.completed),
+      due_date: body.due_date ?? null,
+      user_id: body.user_id ?? null,
+      goal_id: body.goal_id ?? null,
+      goal_part_id: body.goal_part_id ?? null,
+    };
+
+    const { data, error } = await supabase
+      .from("todos")
+      .insert(payload)
+      .select("*")
+      .single();
+
+    if (error) {
+      return NextResponse.json({ message: error.message }, { status: 500 });
+    }
+
+    return NextResponse.json(data, { status: 201 });
+  } catch (error) {
+    return NextResponse.json({ message: error.message || "Failed to create todo" }, { status: 500 });
   }
 }

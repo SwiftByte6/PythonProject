@@ -10,8 +10,8 @@ Teams also switch between separate tools for planning, analytics, and collaborat
 This creates fragmented workflows and weak decision support.
 
 SOLUTION:
-A unified Next.js + FastAPI platform connects todos, goals, and collaborative canvases to user-scoped data.
-A Gemini-powered RAG pipeline analyzes live Supabase data to generate productivity intelligence and recommendations.
+A unified Next.js platform connects todos, goals, and collaborative canvases to user-scoped data.
+Built-in Next.js API routes analyze live Supabase data to generate productivity intelligence and recommendations.
 Users get actionable insights, risk flags, and execution views inside the same workspace.
 
 KEY FEATURES:
@@ -22,7 +22,7 @@ KEY FEATURES:
 • Team canvas collaboration (Supabase Realtime + Fabric): synced objects, presence, undo/redo, export
 
 AI FEATURES:
-• RAG-based behavior analysis using live Supabase context + Gemini
+• Behavior analysis using live Supabase context
 • Structured productivity intelligence endpoint for frontend decision cards
 • Personalized productivity recommendations endpoint
 • Task pattern insights endpoint
@@ -30,15 +30,15 @@ AI FEATURES:
 
 TECH STACK:
 Frontend: Next.js 16 (App Router), React 19, Tailwind CSS 4, Framer Motion, React Icons, Fabric.js UI modules
-Backend: FastAPI, Pydantic, Uvicorn, Python service layer
+Backend/API: Next.js Route Handlers
 Database: Supabase Postgres (todos, goals, goal_parts, profiles, teams, canvas_elements, behavior logs/predictions)
-AI: Google Gemini via google-generativeai, RAG context builder (SupabaseDataRetriever)
+AI: Local heuristic insights from Supabase task/goal data
 Authentication: Supabase Auth (email/password + Google OAuth), /api/user token-based profile resolution
-Deployment: Not explicitly configured in repo (dev scripts for local Next.js + FastAPI)
+Deployment: Vercel (Next.js) + Supabase
 
 SYSTEM ARCHITECTURE:
-Next.js frontend calls local API route proxies, which forward Todo/Goal/AI requests to FastAPI.
-FastAPI reads/writes Supabase and computes goal/task aggregates; AI router runs RAG + Gemini analysis.
+Next.js frontend calls local API routes for Todo/Goal/AI endpoints.
+Next.js route handlers read/write Supabase and compute goal/task aggregates and insights.
 Realtime collaboration is split into Liveblocks session state and Supabase Realtime-backed team canvas state.
 
 INNOVATION:

@@ -11,6 +11,7 @@ import {
   FiUser,
   FiUsers,
   FiZap,
+  FiImage,
 } from "react-icons/fi";
 import { useUserIdentity } from "@/lib/useUserIdentity";
 
@@ -20,6 +21,7 @@ const navItems = [
   { icon: FiCheckSquare, label: "Tasks", href: "/dashboard/tasks" },
   { icon: FiTarget, label: "Goals", href: "/dashboard/goals" },
   { icon: FiUsers, label: "Collab", href: "/dashboard/collab" },
+  { icon: FiImage, label: "Canvas", href: "/dashboard/canvas" },
   { icon: FiUser, label: "Profile", href: "/dashboard/profile" },
 ];
 

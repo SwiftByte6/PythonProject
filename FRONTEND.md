@@ -30,7 +30,6 @@ Create a `.env.local` file in the project root (copy from `.env.example` if avai
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
-NEXT_PUBLIC_TODO_API_BASE_URL=http://localhost:8000
 ```
 
 Replace with your actual Supabase project URL and keys from the Supabase dashboard.
@@ -76,7 +75,7 @@ app/
   │   ├── collab/
   │   │   └── page.js           # Collaborative canvas
   │   ├── tasks/
-  │   │   └── page.js           # Task management (CRUD via FastAPI)
+  │   │   └── page.js           # Task management (CRUD via Next.js API routes)
   │   ├── goals/
   │   │   └── page.js           # Goals page
   │   ├── today/
@@ -136,7 +135,7 @@ public/
 - Gender-aware UI theming via CSS variables
 
 ### Task Management
-- Full CRUD connected to FastAPI backend at `http://localhost:8000`
+- Full CRUD connected to internal Next.js API routes (`/api/todos`, `/api/goals`)
 - Tasks stored in Supabase `public.todos` table
 - Priority levels: high, medium, low
 - Status tracking: Todo → Done
@@ -165,7 +164,6 @@ public/
 ### Environment Variables
 - `NEXT_PUBLIC_*` prefix makes variables available in browser
 - `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` required for auth
-- `NEXT_PUBLIC_TODO_API_BASE_URL` points to FastAPI backend (default: localhost:8000)
 
 ### Gender Mapping
 - Values: `"male"`, `"female"`, `"non-binary"`, `"prefer-not-to-say"`
@@ -203,7 +201,7 @@ Open browser DevTools and verify:
 - Check `/api/user` returns `{ user: {...}, authenticated: true/false }`
 
 ### Task Management Not Showing
-1. Verify FastAPI backend is running on `http://localhost:8000`
+1. Verify Next.js API routes are reachable (`/api/todos` and `/api/goals`)
 2. Check browser console for fetch errors
 3. Verify `public.todos` table exists in Supabase
 
