@@ -262,7 +262,12 @@ export default function HiyoriCompanion({ mode = 'auto' }) {
                       }`}
                     >
                       <FiSettings className="w-3.5 h-3.5" />
-                      Memories & Voice ({companion.memories.length})
+                      Memories & Voice ({companion.memories.length + companion.kiaMemories.filter((m) => m.status === 'approved').length})
+                      {companion.kiaMemories.some((m) => m.status === 'pending') && (
+                        <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px]">
+                          {companion.kiaMemories.filter((m) => m.status === 'pending').length}
+                        </span>
+                      )}
                     </button>
                   </div>
                 </header>
@@ -303,10 +308,14 @@ export default function HiyoriCompanion({ mode = 'auto' }) {
                     proactiveEnabled={companion.proactiveEnabled}
                     onToggleProactive={companion.toggleProactive}
                     memories={companion.memories}
+                    kiaMemories={companion.kiaMemories}
                     onRefreshMemories={companion.refreshMemories}
+                    onRefreshKiaMemories={companion.refreshKiaMemories}
                     onAddMemory={companion.addMemory}
                     onEditMemory={companion.editMemory}
                     onDeleteMemory={companion.deleteUserMemory}
+                    onUpdateKiaMemory={companion.updateKiaMemoryStatus}
+                    onDeleteKiaMemory={companion.deleteKiaMemoryItem}
                   />
                 )}
               </>
@@ -506,10 +515,14 @@ export default function HiyoriCompanion({ mode = 'auto' }) {
               proactiveEnabled={companion.proactiveEnabled}
               onToggleProactive={companion.toggleProactive}
               memories={companion.memories}
+              kiaMemories={companion.kiaMemories}
               onRefreshMemories={companion.refreshMemories}
+              onRefreshKiaMemories={companion.refreshKiaMemories}
               onAddMemory={companion.addMemory}
               onEditMemory={companion.editMemory}
               onDeleteMemory={companion.deleteUserMemory}
+              onUpdateKiaMemory={companion.updateKiaMemoryStatus}
+              onDeleteKiaMemory={companion.deleteKiaMemoryItem}
             />
           )}
         </section>

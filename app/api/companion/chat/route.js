@@ -19,10 +19,9 @@ import {
   RECENT_RAW_WINDOW,
   maybeUpdateConversationSummary,
 } from '@/lib/companion/conversations/summarizationService';
-import {
-  listUserMemories,
-  retrieveRelevantMemories,
-} from '@/lib/companion/memory/memoryRetrievalService';
+import { listUserMemories } from '@/lib/companion/memory/memoryRetrievalService';
+import { retrieveCompactLifeContext } from '@/lib/lifeContext/contextRetrievalService';
+import { listKiaMemories } from '@/lib/lifeContext/kiaMemoryService';
 import { maybeRunBatchedMemoryExtraction } from '@/lib/companion/memory/memoryExtractionService';
 import { generateCompanionTurn } from '@/lib/companion/geminiResponseService';
 
@@ -94,11 +93,12 @@ export async function GET(request) {
     const before = searchParams.get('before') || null;
     const limit = Math.max(5, Math.min(40, Number(searchParams.get('limit')) || 20));
 
-    const [convResult, listResult, contextBundle, memResult] = await Promise.all([
+    const [convResult, listResult, contextBundle, memResult, kiaMemResult] = await Promise.all([
       getOrCreateConversation(authedSupabase, user.id, requestedConvId),
       listConversations(authedSupabase, user.id, 20),
       buildInitialContextBundle(authedSupabase, user.id),
       listUserMemories(authedSupabase, user.id, { limit: 60 }),
+      listKiaMemories(authedSupabase, user.id, { limit: 80 }),
     ]);
 
     const conversation = convResult.conversation;
@@ -118,6 +118,8 @@ export async function GET(request) {
         messages: pageResult.messages,
         hasMore: pageResult.hasMore,
         memories: memResult.memories,
+        kiaMemories: kiaMemResult.memories || [],
+        kiaSchemaReady: !kiaMemResult.tableMissing,
         contextSummary: contextBundle,
         schemaReady: !convResult.tableMissing && !memResult.tableMissing,
       },
@@ -166,15 +168,17 @@ export async function POST(request) {
   const conversationId = conversation?.id || null;
   const conversationSummary = conversation?.summary || '';
 
-  // Load recent raw messages & ranked memories within budget in parallel
-  const [recentPage, retrievedMem] = await Promise.all([
+  // Load recent raw messages & semantic life-context bundle in parallel
+  const [recentPage, retrievedContext] = await Promise.all([
     conversationId
       ? getMessagesPage(authedSupabase, user.id, conversationId, {
           limit: RECENT_RAW_WINDOW,
         })
       : Promise.resolve({ messages: [] }),
-    retrieveRelevantMemories(authedSupabase, user.id, {
-      queryText: message,
+    retrieveCompactLifeContext({
+      authedSupabase,
+      userId: user.id,
+      userMessage: message,
       conversationSummary,
     }),
   ]);
@@ -202,8 +206,12 @@ export async function POST(request) {
       historyMessages,
       conversationSummary,
       contextBundle,
-      profileMemories: retrievedMem.profileMemories,
-      episodicMemories: retrievedMem.episodicMemories,
+      profileMemories: retrievedContext.profileMemories,
+      episodicMemories: retrievedContext.episodicMemories,
+      journalContextLines: retrievedContext.journalContextLines,
+      factContextLines: retrievedContext.factContextLines,
+      personalGoalLines: retrievedContext.personalGoalLines,
+      historicalTaskLines: retrievedContext.historicalTaskLines,
       proactiveHint,
     });
 
@@ -246,7 +254,7 @@ export async function POST(request) {
   let newlyExtractedMemories = [];
   let updatedSummary = conversationSummary;
 
-  if (!degraded && aiInstance && conversation && !retrievedMem.tableMissing) {
+  if (!degraded && aiInstance && conversation && !retrievedContext.legacyTableMissing) {
     const [summaryOut, extractedOut] = await Promise.all([
       maybeUpdateConversationSummary({
         ai: aiInstance,
@@ -270,6 +278,10 @@ export async function POST(request) {
   const explicitSavedMemories = memoryEvents
     .filter((e) => e.type === 'saved' && e.memory)
     .map((e) => e.memory);
+  const suggestedMemories = [
+    ...memoryEvents.filter((e) => e.type === 'suggested' && e.memory).map((e) => e.memory),
+    ...newlyExtractedMemories.filter((m) => m?.status === 'pending'),
+  ];
 
   return NextResponse.json(
     {
@@ -280,7 +292,11 @@ export async function POST(request) {
       executedActions,
       memoryEvents,
       taskUpdated,
-      newlySavedMemories: [...explicitSavedMemories, ...newlyExtractedMemories],
+      newlySavedMemories: [
+        ...explicitSavedMemories,
+        ...newlyExtractedMemories.filter((m) => m?.status !== 'pending'),
+      ],
+      newlySuggestedMemories: suggestedMemories,
       degraded,
       warning,
     },

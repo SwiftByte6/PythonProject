@@ -36,6 +36,7 @@ export function useCompanion({
   const [isLoadingOlder, setIsLoadingOlder] = useState(false);
 
   const [memories, setMemories] = useState([]);
+  const [kiaMemories, setKiaMemories] = useState([]);
   const [memoryNotice, setMemoryNotice] = useState('');
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const [isThinking, setIsThinking] = useState(false);
@@ -166,6 +167,7 @@ export function useCompanion({
         setConversations(Array.isArray(data.conversations) ? data.conversations : []);
         setHasMoreMessages(Boolean(data.hasMore));
         setMemories(Array.isArray(data.memories) ? data.memories : []);
+        setKiaMemories(Array.isArray(data.kiaMemories) ? data.kiaMemories : []);
         setContextSummary(data.contextSummary || null);
 
         const loadedMessages = (data.messages || []).map(mapMessageRow);
@@ -533,6 +535,17 @@ export function useCompanion({
           });
         }
 
+        if (Array.isArray(data.newlySuggestedMemories) && data.newlySuggestedMemories.length > 0) {
+          setKiaMemories((prev) => {
+            const byId = new Map(prev.map((m) => [m.id, m]));
+            data.newlySuggestedMemories.forEach((m) => byId.set(m.id, m));
+            return Array.from(byId.values());
+          });
+          showMemoryNotice(
+            `Kia suggested ${data.newlySuggestedMemories.length} new memory item(s) for approval.`
+          );
+        }
+
         if (data.memoryEvents?.some((e) => e.type === 'forgotten')) {
           refreshMemories();
         }
@@ -750,6 +763,69 @@ export function useCompanion({
     [userId, getToken]
   );
 
+  const refreshKiaMemories = useCallback(async () => {
+    if (!userId) return;
+    try {
+      const token = await getToken();
+      const res = await fetch('/api/kia-memory', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      setKiaMemories(Array.isArray(data.memories) ? data.memories : []);
+    } catch {
+      // Ignore refresh errors
+    }
+  }, [userId, getToken]);
+
+  const updateKiaMemoryStatus = useCallback(
+    async (id, patch) => {
+      if (!userId || !id) return null;
+      try {
+        const token = await getToken();
+        const res = await fetch('/api/kia-memory', {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ id, ...patch }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to update Kia memory.');
+        if (data.memory) {
+          setKiaMemories((prev) => prev.map((m) => (m.id === id ? data.memory : m)));
+          if (patch.status === 'approved') {
+            showMemoryNotice('Approved memory saved for Kia.');
+          }
+        }
+        return data.memory;
+      } catch (err) {
+        setError(err?.message || 'Unable to update Kia memory.');
+        return null;
+      }
+    },
+    [userId, getToken, showMemoryNotice]
+  );
+
+  const deleteKiaMemoryItem = useCallback(
+    async (id) => {
+      if (!userId || !id) return;
+      try {
+        const token = await getToken();
+        const res = await fetch(`/api/kia-memory?id=${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) throw new Error('Failed to delete Kia memory');
+        setKiaMemories((prev) => prev.filter((m) => m.id !== id));
+      } catch (err) {
+        setError(err?.message || 'Unable to delete Kia memory.');
+      }
+    },
+    [userId, getToken]
+  );
+
   return {
     messages,
     conversations,
@@ -759,6 +835,7 @@ export function useCompanion({
     hasMoreMessages,
     isLoadingOlder,
     memories,
+    kiaMemories,
     memoryNotice,
     contextSummary,
     isLoadingHistory,
@@ -777,9 +854,12 @@ export function useCompanion({
     confirmPendingAction,
     cancelPendingAction,
     refreshMemories,
+    refreshKiaMemories,
     addMemory,
     editMemory,
     deleteUserMemory,
+    updateKiaMemoryStatus,
+    deleteKiaMemoryItem,
     reload: loadCompanionState,
   };
 }

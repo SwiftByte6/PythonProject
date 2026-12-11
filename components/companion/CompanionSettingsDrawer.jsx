@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
   FiCheck,
   FiEdit2,
+  FiExternalLink,
   FiPlus,
   FiRefreshCw,
   FiSearch,
@@ -32,10 +34,14 @@ export default function CompanionSettingsDrawer({
   proactiveEnabled,
   onToggleProactive,
   memories,
+  kiaMemories = [],
   onRefreshMemories,
+  onRefreshKiaMemories,
   onAddMemory,
   onEditMemory,
   onDeleteMemory,
+  onUpdateKiaMemory,
+  onDeleteKiaMemory,
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
@@ -44,15 +50,31 @@ export default function CompanionSettingsDrawer({
   const [editingId, setEditingId] = useState(null);
   const [editDraftText, setEditDraftText] = useState('');
   const [editDraftCategory, setEditDraftCategory] = useState('other');
+  const [editingSuggestionId, setEditingSuggestionId] = useState(null);
+  const [suggestionDraftText, setSuggestionDraftText] = useState('');
+
+  const pendingSuggestions = useMemo(
+    () => (kiaMemories || []).filter((m) => m.status === 'pending'),
+    [kiaMemories]
+  );
+
+  const approvedKiaMemories = useMemo(
+    () => (kiaMemories || []).filter((m) => m.status === 'approved'),
+    [kiaMemories]
+  );
 
   const filteredMemories = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return memories.filter((m) => {
+    const combined = [
+      ...approvedKiaMemories.map((m) => ({ ...m, _sourceTable: 'kia_memory' })),
+      ...memories.map((m) => ({ ...m, _sourceTable: 'companion_memories' })),
+    ];
+    return combined.filter((m) => {
       if (categoryFilter && m.category !== categoryFilter) return false;
       if (q && !m.content.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [memories, searchQuery, categoryFilter]);
+  }, [memories, approvedKiaMemories, searchQuery, categoryFilter]);
 
   const handleAddMemory = async (e) => {
     e.preventDefault();
@@ -74,10 +96,16 @@ export default function CompanionSettingsDrawer({
     setEditDraftCategory(CATEGORY_OPTIONS.includes(m.category) ? m.category : 'other');
   };
 
-  const saveEdit = async (id) => {
+  const saveEdit = async (item) => {
     const text = editDraftText.trim();
-    if (!text || !onEditMemory) return;
-    await onEditMemory(id, { content: text, category: editDraftCategory });
+    if (!text) return;
+    if (item._sourceTable === 'kia_memory') {
+      if (onUpdateKiaMemory) {
+        await onUpdateKiaMemory(item.id, { content: text, category: editDraftCategory });
+      }
+    } else if (onEditMemory) {
+      await onEditMemory(item.id, { content: text, category: editDraftCategory });
+    }
     setEditingId(null);
   };
 
@@ -199,13 +227,135 @@ export default function CompanionSettingsDrawer({
 
       {/* Memory Management Interface */}
       <section className="border-2 border-black rounded-xl bg-white p-3 space-y-2.5 shadow-[2px_2px_0px_#000]">
+        {/* Quick Links to My Journal & Life Context */}
+        <div className="flex flex-wrap items-center justify-between gap-1.5 pb-2 border-b border-black/15">
+          <span className="text-[10px] font-black uppercase text-black/60">
+            Personal Context Sources
+          </span>
+          <div className="flex gap-1.5">
+            <Link
+              href="/dashboard/journal"
+              className="inline-flex items-center gap-1 px-2 py-0.5 border border-black rounded bg-[#fdfbf4] hover:bg-[#f5d34e] text-[10px] font-bold text-black"
+            >
+              My Journal <FiExternalLink className="w-2.5 h-2.5" />
+            </Link>
+            <Link
+              href="/dashboard/life-context"
+              className="inline-flex items-center gap-1 px-2 py-0.5 border border-black rounded bg-[#fdfbf4] hover:bg-[#b9dcff] text-[10px] font-bold text-black"
+            >
+              Life Context <FiExternalLink className="w-2.5 h-2.5" />
+            </Link>
+          </div>
+        </div>
+
+        {/* Pending Approval Suggestions */}
+        {pendingSuggestions.length > 0 && (
+          <div className="border-2 border-black rounded-xl bg-amber-50 p-2.5 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-black uppercase tracking-wider text-amber-900">
+                Suggested Memories Pending Approval ({pendingSuggestions.length})
+              </span>
+            </div>
+            <div className="space-y-1.5">
+              {pendingSuggestions.map((s) => {
+                const isEditingSug = editingSuggestionId === s.id;
+                return (
+                  <div
+                    key={s.id}
+                    className="border border-black rounded-lg bg-white p-2 space-y-1.5"
+                  >
+                    {isEditingSug ? (
+                      <div className="space-y-1.5">
+                        <textarea
+                          rows={2}
+                          value={suggestionDraftText}
+                          onChange={(e) => setSuggestionDraftText(e.target.value)}
+                          className="w-full border border-black rounded p-1 text-[11px] resize-none"
+                        />
+                        <div className="flex gap-1 justify-end">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!suggestionDraftText.trim() || !onUpdateKiaMemory) return;
+                              await onUpdateKiaMemory(s.id, {
+                                content: suggestionDraftText.trim(),
+                                status: 'approved',
+                              });
+                              setEditingSuggestionId(null);
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 border border-black rounded bg-[#9fd3b2] text-[10px] font-bold"
+                          >
+                            <FiCheck className="w-3 h-3" /> Save &amp; Approve
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingSuggestionId(null)}
+                            className="px-2 py-0.5 border border-black rounded bg-white text-[10px] font-bold"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-[#f5d34e] border border-black/40">
+                            {s.category}
+                          </span>
+                          <span className="text-[9px] font-bold text-black/55">
+                            from {s.sources?.[0]?.source_type || 'conversation'}
+                          </span>
+                        </div>
+                        <p className="text-[11px] font-semibold text-black">{s.content}</p>
+                        <div className="flex items-center gap-1.5 pt-0.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateKiaMemory && onUpdateKiaMemory(s.id, { status: 'approved' })
+                            }
+                            className="inline-flex items-center gap-1 px-2 py-0.5 border border-black rounded bg-[#9fd3b2] hover:bg-emerald-300 text-[10px] font-bold"
+                          >
+                            <FiCheck className="w-3 h-3" /> Approve
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingSuggestionId(s.id);
+                              setSuggestionDraftText(s.content);
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 border border-black rounded bg-white hover:bg-gray-100 text-[10px] font-bold"
+                          >
+                            <FiEdit2 className="w-3 h-3" /> Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateKiaMemory && onUpdateKiaMemory(s.id, { status: 'rejected' })
+                            }
+                            className="inline-flex items-center gap-1 px-2 py-0.5 border border-black rounded bg-rose-100 hover:bg-rose-200 text-rose-800 text-[10px] font-bold ml-auto"
+                          >
+                            <FiX className="w-3 h-3" /> Reject
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-black uppercase tracking-wider">
-            Memories ({filteredMemories.length}/{memories.length})
+            Approved Memories ({filteredMemories.length}/{memories.length + approvedKiaMemories.length})
           </h3>
           <button
             type="button"
-            onClick={() => onRefreshMemories && onRefreshMemories()}
+            onClick={() => {
+              if (onRefreshMemories) onRefreshMemories();
+              if (onRefreshKiaMemories) onRefreshKiaMemories();
+            }}
             title="Refresh memories"
             className="p-1 border border-black rounded bg-[#f7f3df] hover:bg-[#f5d34e]"
           >
@@ -313,7 +463,7 @@ export default function CompanionSettingsDrawer({
                         </select>
                         <button
                           type="button"
-                          onClick={() => saveEdit(m.id)}
+                          onClick={() => saveEdit(m)}
                           className="ml-auto inline-flex items-center gap-1 px-2 py-0.5 border border-black rounded bg-[#9fd3b2] text-[10px] font-bold"
                         >
                           <FiCheck className="w-3 h-3" /> Save
@@ -346,10 +496,14 @@ export default function CompanionSettingsDrawer({
                       <div className="flex items-center gap-1 shrink-0">
                         <button
                           type="button"
-                          onClick={() =>
-                            onEditMemory &&
-                            onEditMemory(m.id, { importance: isImportant ? 3 : 5 })
-                          }
+                          onClick={() => {
+                            const nextImp = isImportant ? 3 : 5;
+                            if (m._sourceTable === 'kia_memory') {
+                              if (onUpdateKiaMemory) onUpdateKiaMemory(m.id, { importance: nextImp });
+                            } else if (onEditMemory) {
+                              onEditMemory(m.id, { importance: nextImp });
+                            }
+                          }}
                           title={isImportant ? 'Unmark important' : 'Mark as important'}
                           className={`p-1 border border-black/30 rounded ${
                             isImportant
@@ -369,7 +523,13 @@ export default function CompanionSettingsDrawer({
                         </button>
                         <button
                           type="button"
-                          onClick={() => onDeleteMemory(m.id)}
+                          onClick={() => {
+                            if (m._sourceTable === 'kia_memory') {
+                              if (onDeleteKiaMemory) onDeleteKiaMemory(m.id);
+                            } else if (onDeleteMemory) {
+                              onDeleteMemory(m.id);
+                            }
+                          }}
                           title="Delete memory"
                           className="p-1 border border-black/30 rounded bg-white hover:bg-rose-100 text-rose-600"
                         >

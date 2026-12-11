@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  FiBookOpen,
   FiCalendar,
   FiCheckSquare,
+  FiCompass,
   FiGrid,
   FiMessageCircle,
   FiSettings,
@@ -20,6 +22,8 @@ const navItems = [
   { icon: FiCalendar, label: "Today", href: "/dashboard/today" },
   { icon: FiCheckSquare, label: "Tasks", href: "/dashboard/tasks" },
   { icon: FiTarget, label: "Goals", href: "/dashboard/goals" },
+  { icon: FiBookOpen, label: "My Journal", href: "/dashboard/journal" },
+  { icon: FiCompass, label: "Life Context", href: "/dashboard/life-context" },
   { icon: FiMessageCircle, label: "Kia", href: "/dashboard/companion" },
   { icon: FiImage, label: "Canvas", href: "/dashboard/canvas" },
   { icon: FiUser, label: "Profile", href: "/dashboard/profile" },
@@ -55,13 +59,13 @@ export default function Sidebar() {
     >
       {/* Logo */}
       <div
-        className="mb-3 flex h-11 w-11 items-center justify-center border-2 border-black text-black bg-[#f5d34e]"
+        className="mb-1 flex h-10 w-10 items-center justify-center border-2 border-black text-black bg-[#f5d34e] shrink-0"
       >
         <FiZap className="h-5 w-5" />
       </div>
 
       {/* Navigation */}
-      <div className="flex flex-col gap-2 mt-8">
+      <div className="flex flex-col gap-1.5 mt-2">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = pathname === item.href;
@@ -72,7 +76,7 @@ export default function Sidebar() {
                 href={item.href}
                 className={`
                 relative flex items-center justify-center
-                w-11 h-11 border-2 border-black
+                w-10 h-10 border-2 border-black
                 transition-all duration-300
                 text-black/70
 
