@@ -9,20 +9,24 @@ export default function CanvasPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
     const getUser = async () => {
       try {
         const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        setUserId(user?.id || null);
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (active) setUserId(session?.user?.id || null);
       } catch (error) {
-        console.error('Error getting user:', error);
+        console.error('Error getting session:', error);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
     getUser();
+    return () => {
+      active = false;
+    };
   }, []);
 
   if (loading) {

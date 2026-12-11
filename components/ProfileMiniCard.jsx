@@ -9,10 +9,9 @@ const DAY_LABELS = ["M", "T", "W", "T", "F", "S", "S"];
 export default function ProfileMiniCard({ name, role, gender, imageSrc }) {
   const { currentStreak, longestStreak, weeklyActivity, totalCompletedToday, loading } = useStreak();
 
-  const normalizedGender = String(gender || "").toLowerCase();
-  const isGirl = ["girl", "girls", "female", "women"].includes(normalizedGender);
+  const normalizedGender = String(gender || "female").toLowerCase();
   const isBoy = ["boy", "boys", "male", "men"].includes(normalizedGender);
-  const fallbackImage = isGirl ? "/FemaleProfile.png" : isBoy ? "/MaleProfile.png" : null;
+  const fallbackImage = isBoy ? "/MaleProfile.png" : "/FemaleProfile.png";
   const avatarSrc = imageSrc || fallbackImage;
 
   // While loading, show animated placeholders

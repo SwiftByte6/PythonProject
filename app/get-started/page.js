@@ -2,16 +2,16 @@ import Link from 'next/link';
 
 const highlights = [
   {
-    title: 'Fast team setup',
-    description: 'Create a workspace, invite collaborators, and jump into the canvas without a long onboarding flow.',
+    title: 'Fast workspace setup',
+    description: 'Create your workspace, organize goals, and jump into the infinite canvas without a long onboarding flow.',
   },
   {
-    title: 'Live collaboration',
-    description: 'See teammates move around the same room, adjust layers, and shape ideas together in real time.',
+    title: 'Infinite canvas',
+    description: 'Arrange images and notes freely in every direction with full zoom, rotation, and layout controls.',
   },
   {
     title: 'Simple account flow',
-    description: 'Use the login and signup pages to store a lightweight local profile and return to your dashboard.',
+    description: 'Use the login and signup pages to store your profile and return to your dashboard.',
   },
 ];
 
@@ -25,15 +25,15 @@ export default function GetStartedPage() {
         <div className="grid items-center gap-12 lg:grid-cols-[1.1fr_0.9fr]">
           <section className="space-y-8">
             <div className="inline-flex items-center gap-2 border-2 border-black bg-white px-4 py-2 text-[10px] font-black uppercase tracking-[0.28em] text-black/70">
-              Collaboration workspace
+              Productivity workspace
             </div>
 
             <div className="space-y-5">
               <h1 className="max-w-2xl text-5xl font-black tracking-tight uppercase sm:text-6xl lg:text-7xl">
-                Start a team space that feels ready on day one.
+                Start a personal space that feels ready on day one.
               </h1>
               <p className="max-w-xl text-base leading-7 text-black/75 sm:text-lg">
-                Get started with a clean dashboard, lightweight account pages, and a shared canvas built for fast creative work.
+                Get started with a clean dashboard, lightweight account pages, and an infinite canvas built for fast creative work.
               </p>
             </div>
 

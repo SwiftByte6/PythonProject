@@ -27,6 +27,9 @@ setLoading(false);
 return;
 }
 fetchDashboardData(user.id);
+const onMutated = () => fetchDashboardData(user.id);
+window.addEventListener("hiyori:tasks-mutated", onMutated);
+return () => window.removeEventListener("hiyori:tasks-mutated", onMutated);
 }, [user?.id]);
 
 async function fetchDashboardData(userId) {
@@ -84,31 +87,31 @@ console.error("Failed to toggle subtask:", err);
 }
 }
 
-const gender = user?.gender;
-const normalizedGender = String(gender || "").toLowerCase();
-const isGirl = ["girl", "girls", "female", "women"].includes(normalizedGender);
+const gender = user?.gender || "female";
+const normalizedGender = String(gender).toLowerCase();
 const isBoy = ["boy", "boys", "male", "men"].includes(normalizedGender);
-const resolvedHero = isGirl ? "/FemaleHero.png" : isBoy ? "/MaleHero.png" : null;
+const isGirl = !isBoy;
+const resolvedHero = isBoy ? "/MaleHero.png" : "/FemaleHero.png";
 
 return (
-<section className="min-h-screen w-full px-0 pb-0 pt-10 text-black">
+<section className="min-h-screen w-full px-0 pb-0 pt-4 text-black">
 <div className="relative min-h-screen">
 <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(245,211,78,0.25),transparent_40%),radial-gradient(circle_at_70%_50%,rgba(185,220,255,0.2),transparent_45%)]" />
 
-<div className="grid mt-10 min-h-full gap-4 xl:grid-cols-[1fr_320px]">
+<div className="grid mt-2 min-h-full gap-4 xl:grid-cols-[1fr_320px]">
 <div className="relative flex min-h-0 flex-col gap-4">
 <section className="relative border-2 border-black bg-[#f5d34e] p-6 shadow-[6px_6px_0px_#000] sm:p-8">
 <div className="relative z-10 max-w-md">
 <h1 className="text-4xl leading-[1.1] font-black tracking-tight sm:text-[3.4rem]">Today Task</h1>
 <p className="mt-3 max-w-70 text-sm font-black uppercase tracking-widest text-black/70">Check your daily tasks and refine your schedules</p>
-<GenderButton href="/dashboard/today" gender={gender} variant="schedule" className="mt-8 px-8 py-4 text-base font-bold transition-all hover:scale-105 active:scale-95">
+<GenderButton href="/dashboard/today" gender={gender} variant="schedule" className="mt-8 px-8 py-4 text-base font-bold transition-transform hover:scale-105 active:scale-95">
 Today&apos;s schedule
 </GenderButton>
 </div>
 
-<div className="pointer-events-none absolute right-0 bottom-0 z-0  transition-transform duration-700 hover:scale-110">
+<div className="pointer-events-none absolute right-0 bottom-0 z-0">
 {resolvedHero ? (
-<Image src={resolvedHero} width={300} height={350} alt="hero" className="h-64 w-auto object-contain sm:h-55 lg:h-76" />
+<Image src={resolvedHero} width={300} height={350} priority alt="hero" className="h-64 w-auto object-contain sm:h-55 lg:h-76" />
 ) : (
 <div className="mr-10 mb-10 h-60 w-45 rounded-full bg-white/10 blur-3xl" />
 )}
@@ -136,10 +139,7 @@ className="group relative cursor-pointer overflow-hidden border-2 border-black b
 
 <div className="mt-6 flex items-center justify-between">
 <div className="flex items-center gap-2 text-xs font-black text-black/80">
-<div className="relative flex h-3 w-3">
-<span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-40" />
-<span className="relative inline-flex h-3 w-3 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
-</div>
+<span className="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
 {goal.status}
 </div>
 

@@ -55,7 +55,7 @@ export async function GET(request) {
         id: data.user.id,
         email: data.user.email ?? null,
         name: profileData?.full_name ?? data.user.user_metadata?.full_name ?? null,
-        gender: profileData?.gender ?? data.user.user_metadata?.gender ?? null,
+        gender: profileData?.gender ?? data.user.user_metadata?.gender ?? "female",
         avatarUrl: profileData?.avatar_url ?? data.user.user_metadata?.avatar_url ?? null,
       },
     },

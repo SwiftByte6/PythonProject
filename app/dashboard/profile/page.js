@@ -110,7 +110,7 @@ export default function ProfilePage() {
          <div className="border-4 border-white/60 bg-white/20 text-[#111111] shadow-[12px_12px_0px_#fffff]">
             <div className="border-b-4 border-[#111111] px-4 py-3 md:px-6">
                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-xs font-black tracking-[0.2em] text-white uppercase">Collab Profile Board</p>
+                  <p className="text-xs font-black tracking-[0.2em] text-white uppercase">Profile Board</p>
                   <div className="flex items-center gap-2">
                      <div className="flex items-center gap-2 border-2 border-[#111111] bg-[#fffdf5] px-2 py-1">
                         <FiSearch size={13} />
@@ -139,7 +139,15 @@ export default function ProfilePage() {
                      <div className="grid gap-3 md:grid-cols-[170px_1fr]">
                         <div className="border-2 border-[#111111] bg-[#111111] p-2">
                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                           <img src="/MaleProfile.png" alt="Male profile" className="h-40 w-full object-cover" />
+                           <img
+                              src={
+                                 ["boy", "boys", "male", "men"].includes(String(user?.gender || "female").toLowerCase())
+                                    ? "/MaleProfile.png"
+                                    : "/FemaleProfile.png"
+                              }
+                              alt="Profile avatar"
+                              className="h-40 w-full object-cover"
+                           />
                         </div>
 
                         <div className="space-y-3">

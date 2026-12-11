@@ -121,6 +121,14 @@ export default function TasksPage() {
       loadTodos();
    }, [user?.id]);
 
+   useEffect(() => {
+      const onMutated = () => {
+         if (user?.id) loadTodos();
+      };
+      window.addEventListener("hiyori:tasks-mutated", onMutated);
+      return () => window.removeEventListener("hiyori:tasks-mutated", onMutated);
+   }, [user?.id]);
+
    async function handleCreateTask() {
       if (!user?.id) {
          setError("User not ready. Please wait a moment and try again.");
@@ -181,7 +189,21 @@ export default function TasksPage() {
 
          const updated = await response.json();
          const model = toTaskCardModel(updated);
-         setTasks((prev) => prev.map((item) => (item.id === model.id ? model : item)));
+         setTasks((prev) => {
+            const next = prev.map((item) => (item.id === model.id ? model : item));
+            if (!task.completed && model.completed && typeof window !== "undefined") {
+               const remaining = next.filter((t) => t.status !== "Done").length;
+               window.dispatchEvent(
+                  new CustomEvent("hiyori:task-event", {
+                     detail: {
+                        type: remaining === 0 ? "all_completed" : "task_completed",
+                        title: model.title,
+                     },
+                  })
+               );
+            }
+            return next;
+         });
       } catch (err) {
          setError(err instanceof Error ? err.message : "Failed to update todo");
       }

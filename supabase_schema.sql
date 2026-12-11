@@ -181,10 +181,10 @@ AS $$
 DECLARE
   resolved_gender TEXT;
 BEGIN
-  resolved_gender := COALESCE(NULLIF(NEW.raw_user_meta_data->>'gender', ''), 'prefer-not-to-say');
+  resolved_gender := COALESCE(NULLIF(NEW.raw_user_meta_data->>'gender', ''), 'female');
 
   IF resolved_gender NOT IN ('male', 'female', 'non-binary', 'prefer-not-to-say') THEN
-    resolved_gender := 'prefer-not-to-say';
+    resolved_gender := 'female';
   END IF;
 
   INSERT INTO public.profiles (
@@ -239,9 +239,9 @@ SELECT
   u.id,
   COALESCE(NULLIF(BTRIM(u.raw_user_meta_data->>'full_name'), ''), 'User') AS full_name,
   CASE
-    WHEN COALESCE(NULLIF(u.raw_user_meta_data->>'gender', ''), 'prefer-not-to-say') IN ('male', 'female', 'non-binary', 'prefer-not-to-say')
-      THEN COALESCE(NULLIF(u.raw_user_meta_data->>'gender', ''), 'prefer-not-to-say')
-    ELSE 'prefer-not-to-say'
+    WHEN COALESCE(NULLIF(u.raw_user_meta_data->>'gender', ''), 'female') IN ('male', 'female', 'non-binary', 'prefer-not-to-say')
+      THEN COALESCE(NULLIF(u.raw_user_meta_data->>'gender', ''), 'female')
+    ELSE 'female'
   END AS gender,
   u.raw_user_meta_data->>'avatar_url' AS avatar_url,
   COALESCE(u.created_at, now()) AS created_at,

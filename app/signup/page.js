@@ -9,7 +9,7 @@ export default function SignupPage() {
   const router = useRouter();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [gender, setGender] = useState('');
+  const [gender, setGender] = useState('female');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -17,7 +17,7 @@ export default function SignupPage() {
   const [error, setError] = useState('');
   const [infoMessage, setInfoMessage] = useState('');
 
-  const GENDER_OPTIONS = ['male', 'female', 'non-binary', 'prefer-not-to-say'];
+  const GENDER_OPTIONS = ['female', 'male', 'non-binary', 'prefer-not-to-say'];
 
   const hasSupabaseConfig = useMemo(() => {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';

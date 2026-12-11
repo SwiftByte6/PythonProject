@@ -6,10 +6,10 @@ import {
   FiCalendar,
   FiCheckSquare,
   FiGrid,
+  FiMessageCircle,
   FiSettings,
   FiTarget,
   FiUser,
-  FiUsers,
   FiZap,
   FiImage,
 } from "react-icons/fi";
@@ -20,7 +20,7 @@ const navItems = [
   { icon: FiCalendar, label: "Today", href: "/dashboard/today" },
   { icon: FiCheckSquare, label: "Tasks", href: "/dashboard/tasks" },
   { icon: FiTarget, label: "Goals", href: "/dashboard/goals" },
-  { icon: FiUsers, label: "Collab", href: "/dashboard/collab" },
+  { icon: FiMessageCircle, label: "Kia", href: "/dashboard/companion" },
   { icon: FiImage, label: "Canvas", href: "/dashboard/canvas" },
   { icon: FiUser, label: "Profile", href: "/dashboard/profile" },
 ];
@@ -29,8 +29,9 @@ export default function Sidebar() {
   const pathname = usePathname();
   const user = useUserIdentity();
 
-  const normalizedGender = String(user?.gender || "").toLowerCase();
-  const isGirl = ["girl", "girls", "female", "women"].includes(normalizedGender);
+  const normalizedGender = String(user?.gender || "female").toLowerCase();
+  const isBoy = ["boy", "boys", "male", "men"].includes(normalizedGender);
+  const isGirl = !isBoy;
 
   const activeColorVar = isGirl
     ? "var(--gender-color-girls)"

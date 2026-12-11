@@ -162,6 +162,14 @@ export default function TodayPage() {
     loadAllTasks();
   }, [user?.id]);
 
+  useEffect(() => {
+    const onMutated = () => {
+      if (user?.id) loadAllTasks();
+    };
+    window.addEventListener("hiyori:tasks-mutated", onMutated);
+    return () => window.removeEventListener("hiyori:tasks-mutated", onMutated);
+  }, [user?.id]);
+
   const todayTasks = useMemo(() => allTasks.filter((task) => isDateToday(task.dueDate) && !task.completed), [allTasks]);
   const upcomingTasks = useMemo(() => allTasks.filter((task) => isDateUpcoming(task.dueDate) && !task.completed), [allTasks]);
   const completedTasks = useMemo(() => allTasks.filter((task) => task.completed), [allTasks]);
@@ -210,8 +218,22 @@ export default function TodayPage() {
       }
 
       const updated = await response.json();
-      setAllTasks((prev) => prev.map((task) => (task.id === taskId ? toTodayTask(updated) : task)));
-      
+      setAllTasks((prev) => {
+        const next = prev.map((task) => (task.id === taskId ? toTodayTask(updated) : task));
+        if (!current.completed && typeof window !== "undefined") {
+          const remaining = next.filter((t) => !t.completed).length;
+          window.dispatchEvent(
+            new CustomEvent("hiyori:task-event", {
+              detail: {
+                type: remaining === 0 ? "all_completed" : "task_completed",
+                title: current.title,
+              },
+            })
+          );
+        }
+        return next;
+      });
+
       // Play sound if task was completed
       if (!current.completed) {
         playCompletionSound();

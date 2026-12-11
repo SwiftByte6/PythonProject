@@ -20,9 +20,9 @@ const VARIANT_STYLES = {
 };
 
 function resolveColor(gender) {
-  if (!gender) return GENDER_COLORS.boys;
+  if (!gender) return GENDER_COLORS.girls;
   const key = String(gender).trim().toLowerCase();
-  return GENDER_COLORS[key] || GENDER_COLORS.boys;
+  return GENDER_COLORS[key] || GENDER_COLORS.girls;
 }
 
 export default function GenderButton({
