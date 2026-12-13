@@ -300,6 +300,9 @@ export default function HiyoriCompanion({ mode = 'auto' }) {
                     onStopSpeaking={voice.stopSpeaking}
                     onConfirmAction={companion.confirmPendingAction}
                     onCancelAction={companion.cancelPendingAction}
+                    aiMode={companion.aiMode}
+                    activeAiMeta={companion.activeAiMeta}
+                    onChangeAiMode={companion.setAiMode}
                   />
                 ) : (
                   <CompanionSettingsDrawer
@@ -316,6 +319,11 @@ export default function HiyoriCompanion({ mode = 'auto' }) {
                     onDeleteMemory={companion.deleteUserMemory}
                     onUpdateKiaMemory={companion.updateKiaMemoryStatus}
                     onDeleteKiaMemory={companion.deleteKiaMemoryItem}
+                    aiMode={companion.aiMode}
+                    onChangeAiMode={companion.setAiMode}
+                    aiStatus={companion.aiStatus}
+                    activeAiMeta={companion.activeAiMeta}
+                    onRefreshAiStatus={companion.refreshAiStatus}
                   />
                 )}
               </>
@@ -507,6 +515,9 @@ export default function HiyoriCompanion({ mode = 'auto' }) {
               onStopSpeaking={voice.stopSpeaking}
               onConfirmAction={companion.confirmPendingAction}
               onCancelAction={companion.cancelPendingAction}
+              aiMode={companion.aiMode}
+              activeAiMeta={companion.activeAiMeta}
+              onChangeAiMode={companion.setAiMode}
             />
           ) : (
             <CompanionSettingsDrawer
@@ -523,6 +534,11 @@ export default function HiyoriCompanion({ mode = 'auto' }) {
               onDeleteMemory={companion.deleteUserMemory}
               onUpdateKiaMemory={companion.updateKiaMemoryStatus}
               onDeleteKiaMemory={companion.deleteKiaMemoryItem}
+              aiMode={companion.aiMode}
+              onChangeAiMode={companion.setAiMode}
+              aiStatus={companion.aiStatus}
+              activeAiMeta={companion.activeAiMeta}
+              onRefreshAiStatus={companion.refreshAiStatus}
             />
           )}
         </section>

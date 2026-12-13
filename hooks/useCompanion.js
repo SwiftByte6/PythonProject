@@ -7,6 +7,7 @@ import { buildSafeCompanionResponse } from '@/lib/companion/schema';
 const PROACTIVE_PREF_KEY = 'hiyori_proactive_enabled_v1';
 const PROACTIVE_GREETED_KEY = 'hiyori_session_greeted_v1';
 const ACTIVE_CONV_STORAGE_KEY = 'hiyori_active_conversation_id_v1';
+const AI_MODE_STORAGE_KEY = 'kia_ai_mode_v1';
 
 function mapMessageRow(m) {
   return {
@@ -45,6 +46,9 @@ export function useCompanion({
   const [pendingAction, setPendingAction] = useState(null);
   const [proactiveEnabled, setProactiveEnabled] = useState(true);
   const [contextSummary, setContextSummary] = useState(null);
+  const [aiMode, setAiModeState] = useState('auto');
+  const [aiStatus, setAiStatus] = useState(null);
+  const [activeAiMeta, setActiveAiMeta] = useState(null);
 
   const inFlightRef = useRef(false);
   const responseCbRef = useRef(onAssistantResponse);
@@ -75,6 +79,10 @@ export function useCompanion({
       const saved = window.localStorage.getItem(PROACTIVE_PREF_KEY);
       if (saved !== null) {
         setProactiveEnabled(saved === 'true');
+      }
+      const savedMode = window.localStorage.getItem(AI_MODE_STORAGE_KEY);
+      if (savedMode === 'auto' || savedMode === 'online' || savedMode === 'offline') {
+        setAiModeState(savedMode);
       }
     } catch {
       // Ignore storage errors
@@ -107,10 +115,42 @@ export function useCompanion({
     });
   }, []);
 
+  const setAiMode = useCallback((nextMode) => {
+    const valid =
+      nextMode === 'online' || nextMode === 'offline' || nextMode === 'auto'
+        ? nextMode
+        : 'auto';
+    setAiModeState(valid);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(AI_MODE_STORAGE_KEY, valid);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, []);
+
   const getToken = useCallback(async () => {
     const { data } = await supabase.auth.getSession();
     return data?.session?.access_token || '';
   }, []);
+
+  const refreshAiStatus = useCallback(async () => {
+    if (!userId) return null;
+    try {
+      const token = await getToken();
+      if (!token) return null;
+      const res = await fetch('/api/companion/ai-status', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      setAiStatus(data);
+      return data;
+    } catch {
+      return null;
+    }
+  }, [userId, getToken]);
 
   const persistActiveConvId = useCallback((id) => {
     if (typeof window === 'undefined' || !id) return;
@@ -169,6 +209,9 @@ export function useCompanion({
         setMemories(Array.isArray(data.memories) ? data.memories : []);
         setKiaMemories(Array.isArray(data.kiaMemories) ? data.kiaMemories : []);
         setContextSummary(data.contextSummary || null);
+        if (data.aiStatus) {
+          setAiStatus(data.aiStatus);
+        }
 
         const loadedMessages = (data.messages || []).map(mapMessageRow);
         setMessages(loadedMessages);
@@ -476,6 +519,7 @@ export function useCompanion({
             conversationId,
             localHistory,
             proactiveHint: options.proactiveHint,
+            aiMode,
           }),
         });
 
@@ -493,6 +537,13 @@ export function useCompanion({
         }
         if (data.warning) {
           setWarning(data.warning);
+        }
+        if (data.aiProvider) {
+          setActiveAiMeta({
+            provider: data.aiProvider,
+            model: data.aiModel || null,
+            fallbackReason: data.fallbackReason || null,
+          });
         }
 
         const aiResponse = buildSafeCompanionResponse(data.response || {});
@@ -594,7 +645,7 @@ export function useCompanion({
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [userId, conversationId, getToken, persistActiveConvId, showMemoryNotice]
+    [userId, conversationId, aiMode, getToken, persistActiveConvId, showMemoryNotice]
   );
 
   const confirmPendingAction = useCallback(async () => {
@@ -845,6 +896,11 @@ export function useCompanion({
     pendingAction,
     proactiveEnabled,
     toggleProactive,
+    aiMode,
+    setAiMode,
+    aiStatus,
+    activeAiMeta,
+    refreshAiStatus,
     sendMessage,
     loadOlderMessages,
     loadConversation,

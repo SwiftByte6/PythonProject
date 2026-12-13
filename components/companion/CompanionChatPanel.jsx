@@ -58,6 +58,9 @@ export default function CompanionChatPanel({
   onStopSpeaking,
   onConfirmAction,
   onCancelAction,
+  aiMode = 'auto',
+  activeAiMeta = null,
+  onChangeAiMode,
 }) {
   const [input, setInput] = useState('');
   const [showHistoryList, setShowHistoryList] = useState(false);
@@ -120,7 +123,26 @@ export default function CompanionChatPanel({
           </button>
         </div>
 
-        {!confirmClear ? (
+        <div className="flex items-center gap-1.5">
+          {onChangeAiMode && (
+            <select
+              aria-label="AI Engine Mode"
+              value={aiMode}
+              onChange={(e) => onChangeAiMode(e.target.value)}
+              title={
+                activeAiMeta?.provider
+                  ? `Last reply: ${activeAiMeta.provider}${activeAiMeta.model ? ` (${activeAiMeta.model})` : ''}`
+                  : 'Choose Auto (Groq/Gemini/Ollama), Online, or Offline'
+              }
+              className="border border-black rounded-lg px-1.5 py-1 text-[10px] font-black bg-white hover:bg-[#e8eef9] cursor-pointer"
+            >
+              <option value="auto">Auto (Fast + Fallback)</option>
+              <option value="online">Online (Groq / Gemini)</option>
+              <option value="offline">Offline (Ollama)</option>
+            </select>
+          )}
+
+          {!confirmClear ? (
           <button
             type="button"
             onClick={() => setConfirmClear(true)}
@@ -151,6 +173,7 @@ export default function CompanionChatPanel({
             </button>
           </div>
         )}
+        </div>
       </div>
 
       {/* Previous Conversations Dropdown */}

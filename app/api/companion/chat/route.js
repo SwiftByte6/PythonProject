@@ -4,7 +4,7 @@ import {
   ChatRequestSchema,
   buildSafeCompanionResponse,
 } from '@/lib/companion/schema';
-import { classifyGeminiError } from '@/lib/gemini/client';
+import { classifyAiError, getAiStatus } from '@/lib/ai/client';
 import { buildInitialContextBundle } from '@/lib/companion/tools/todoTools';
 import {
   deriveConversationTitleIfDefault,
@@ -23,7 +23,7 @@ import { listUserMemories } from '@/lib/companion/memory/memoryRetrievalService'
 import { retrieveCompactLifeContext } from '@/lib/lifeContext/contextRetrievalService';
 import { listKiaMemories } from '@/lib/lifeContext/kiaMemoryService';
 import { maybeRunBatchedMemoryExtraction } from '@/lib/companion/memory/memoryExtractionService';
-import { generateCompanionTurn } from '@/lib/companion/geminiResponseService';
+import { generateCompanionTurn } from '@/lib/companion/companionResponseService';
 
 function buildOfflineFallbackResponse(userMessage, contextBundle, errorInfo) {
   const lower = userMessage.toLowerCase();
@@ -72,7 +72,7 @@ function buildOfflineFallbackResponse(userMessage, contextBundle, errorInfo) {
   }
 
   return buildSafeCompanionResponse({
-    reply: `I can't reach Gemini right now (${errorInfo.userMessage}), so I'm running in local mode. You currently have ${stats.pendingCount} pending and ${stats.overdueCount} overdue tasks.`,
+    reply: `I can't reach Groq, Gemini, or local Ollama right now (${errorInfo.userMessage}), so I'm running in local task-summary mode. You currently have ${stats.pendingCount} pending and ${stats.overdueCount} overdue tasks.`,
     emotion: 'worried',
     intensity: 0.7,
     gesture: 'head_tilt',
@@ -93,12 +93,13 @@ export async function GET(request) {
     const before = searchParams.get('before') || null;
     const limit = Math.max(5, Math.min(40, Number(searchParams.get('limit')) || 20));
 
-    const [convResult, listResult, contextBundle, memResult, kiaMemResult] = await Promise.all([
+    const [convResult, listResult, contextBundle, memResult, kiaMemResult, aiStatus] = await Promise.all([
       getOrCreateConversation(authedSupabase, user.id, requestedConvId),
       listConversations(authedSupabase, user.id, 20),
       buildInitialContextBundle(authedSupabase, user.id),
       listUserMemories(authedSupabase, user.id, { limit: 60 }),
       listKiaMemories(authedSupabase, user.id, { limit: 80 }),
+      getAiStatus(),
     ]);
 
     const conversation = convResult.conversation;
@@ -122,6 +123,7 @@ export async function GET(request) {
         kiaSchemaReady: !kiaMemResult.tableMissing,
         contextSummary: contextBundle,
         schemaReady: !convResult.tableMissing && !memResult.tableMissing,
+        aiStatus,
       },
       { status: 200 }
     );
@@ -156,8 +158,13 @@ export async function POST(request) {
     );
   }
 
-  const { message, conversationId: requestedConvId, localHistory = [], proactiveHint } =
-    parsedReq.data;
+  const {
+    message,
+    conversationId: requestedConvId,
+    localHistory = [],
+    proactiveHint,
+    aiMode = 'auto',
+  } = parsedReq.data;
 
   const [contextBundle, convResult] = await Promise.all([
     buildInitialContextBundle(authedSupabase, user.id),
@@ -194,8 +201,10 @@ export async function POST(request) {
   let taskUpdated = false;
   let degraded = false;
   let warning = null;
-  let aiInstance = null;
-  let modelName = null;
+  let aiSession = null;
+  let aiProvider = 'fallback';
+  let aiModel = null;
+  let fallbackReason = null;
 
   try {
     const turn = await generateCompanionTurn({
@@ -213,16 +222,20 @@ export async function POST(request) {
       personalGoalLines: retrievedContext.personalGoalLines,
       historicalTaskLines: retrievedContext.historicalTaskLines,
       proactiveHint,
+      aiMode,
     });
 
-    aiInstance = turn.ai;
-    modelName = turn.model;
+    aiSession = turn.aiSession;
+    aiProvider = turn.provider || 'fallback';
+    aiModel = turn.model || null;
+    fallbackReason = turn.fallbackReason || null;
     finalResponse = turn.response;
     executedActions = turn.executedActions;
     memoryEvents = turn.memoryEvents;
     taskUpdated = turn.taskUpdated;
   } catch (err) {
-    const errInfo = classifyGeminiError(err);
+    console.error('Companion AI turn failed:', err?.message || err);
+    const errInfo = classifyAiError(err);
     degraded = true;
     warning = errInfo.userMessage;
     finalResponse = buildOfflineFallbackResponse(message, contextBundle, errInfo);
@@ -250,22 +263,26 @@ export async function POST(request) {
     }
   }
 
-  // Batched background summarization & memory extraction (never runs every message!)
+  // Batched background summarization & memory extraction (skip blocking on local Ollama CPU turns)
   let newlyExtractedMemories = [];
   let updatedSummary = conversationSummary;
 
-  if (!degraded && aiInstance && conversation && !retrievedContext.legacyTableMissing) {
+  if (
+    !degraded &&
+    aiSession &&
+    aiProvider !== 'ollama' &&
+    conversation &&
+    !retrievedContext.legacyTableMissing
+  ) {
     const [summaryOut, extractedOut] = await Promise.all([
       maybeUpdateConversationSummary({
-        ai: aiInstance,
-        model: modelName,
+        aiSession,
         authedSupabase,
         userId: user.id,
         conversation,
       }),
       maybeRunBatchedMemoryExtraction({
-        ai: aiInstance,
-        model: modelName,
+        aiSession,
         authedSupabase,
         userId: user.id,
         conversation,
@@ -297,6 +314,10 @@ export async function POST(request) {
         ...newlyExtractedMemories.filter((m) => m?.status !== 'pending'),
       ],
       newlySuggestedMemories: suggestedMemories,
+      aiMode,
+      aiProvider,
+      aiModel,
+      fallbackReason,
       degraded,
       warning,
     },

@@ -57,6 +57,7 @@ export async function GET(request) {
         name: profileData?.full_name ?? data.user.user_metadata?.full_name ?? null,
         gender: profileData?.gender ?? data.user.user_metadata?.gender ?? "female",
         avatarUrl: profileData?.avatar_url ?? data.user.user_metadata?.avatar_url ?? null,
+        leetcodeUsername: data.user.user_metadata?.leetcode_username ?? null,
       },
     },
     { status: 200 }

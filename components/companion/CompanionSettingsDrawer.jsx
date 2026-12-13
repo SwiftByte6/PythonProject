@@ -42,6 +42,11 @@ export default function CompanionSettingsDrawer({
   onDeleteMemory,
   onUpdateKiaMemory,
   onDeleteKiaMemory,
+  aiMode = 'auto',
+  onChangeAiMode,
+  aiStatus = null,
+  activeAiMeta = null,
+  onRefreshAiStatus,
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
@@ -111,6 +116,104 @@ export default function CompanionSettingsDrawer({
 
   return (
     <div className="flex-1 overflow-y-auto p-3 space-y-4 bg-[#fdfbf4] text-black">
+      {/* AI Engine (Online Gemini / Offline Ollama) */}
+      <section className="border-2 border-black rounded-xl bg-white p-3 space-y-2.5 shadow-[2px_2px_0px_#000]">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h3 className="text-xs font-black uppercase tracking-wider">AI Engine</h3>
+            <p className="text-[11px] text-black/60 font-medium">
+              Online via Groq (instant) / Gemini, offline locally via Ollama.
+            </p>
+          </div>
+          {onRefreshAiStatus && (
+            <button
+              type="button"
+              onClick={onRefreshAiStatus}
+              title="Refresh AI status"
+              className="inline-flex items-center gap-1 px-2 py-1 border-2 border-black rounded-lg bg-[#fdfbf4] hover:bg-[#e8eef9] text-[10px] font-bold"
+            >
+              <FiRefreshCw className="w-3 h-3" />
+              Check
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-3 gap-1.5">
+          {[
+            { id: 'auto', label: 'Auto' },
+            { id: 'online', label: 'Online' },
+            { id: 'offline', label: 'Offline' },
+          ].map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => onChangeAiMode && onChangeAiMode(opt.id)}
+              className={`px-2 py-1.5 border-2 border-black rounded-lg text-[10px] font-black transition ${
+                aiMode === opt.id
+                  ? 'bg-[#f5d34e] text-black'
+                  : 'bg-white hover:bg-gray-50 text-black/75'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="space-y-1 text-[10px] font-semibold bg-[#fdfbf4] border border-black/20 rounded-lg p-2">
+          <div className="flex items-center justify-between">
+            <span>Online Primary (Groq)</span>
+            <span
+              className={`font-black ${
+                aiStatus?.groq?.configured ? 'text-emerald-700' : 'text-amber-700'
+              }`}
+            >
+              {aiStatus?.groq?.configured
+                ? `Ready (${aiStatus.groq.model})`
+                : 'Needs GROQ_API_KEY'}
+            </span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span>Online Fallback (Gemini)</span>
+            <span
+              className={`font-black ${
+                aiStatus?.gemini?.configured ? 'text-emerald-700' : 'text-black/50'
+              }`}
+            >
+              {aiStatus?.gemini?.configured
+                ? `Ready (${aiStatus.gemini.model})`
+                : 'Optional (GEMINI_API_KEY)'}
+            </span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span>Offline Local (Ollama)</span>
+            <span
+              className={`font-black ${
+                aiStatus?.ollama?.reachable && aiStatus?.ollama?.modelReady
+                  ? 'text-emerald-700'
+                  : aiStatus?.ollama?.reachable
+                  ? 'text-amber-700'
+                  : 'text-rose-700'
+              }`}
+            >
+              {aiStatus?.ollama?.reachable
+                ? aiStatus.ollama.modelReady
+                  ? `Ready (${aiStatus.ollama.configuredModel})`
+                  : `Pull ${aiStatus.ollama.configuredModel}`
+                : 'Server Offline'}
+            </span>
+          </div>
+          {activeAiMeta?.provider && (
+            <div className="flex items-center justify-between pt-1 border-t border-black/10 text-black/70">
+              <span>Last response</span>
+              <span className="font-black uppercase">
+                {activeAiMeta.provider}
+                {activeAiMeta.model ? ` • ${activeAiMeta.model}` : ''}
+              </span>
+            </div>
+          )}
+        </div>
+      </section>
+
       {/* Voice Settings */}
       <section className="border-2 border-black rounded-xl bg-white p-3 space-y-2.5 shadow-[2px_2px_0px_#000]">
         <div className="flex items-center justify-between">

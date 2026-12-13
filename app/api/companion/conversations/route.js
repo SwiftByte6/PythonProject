@@ -8,7 +8,7 @@ import {
   getConversationById,
   listConversations,
 } from '@/lib/companion/conversations/conversationService';
-import { createGeminiClient, getGeminiConfig } from '@/lib/gemini/client';
+import { createAiSession } from '@/lib/ai/client';
 import { maybeRunBatchedMemoryExtraction } from '@/lib/companion/memory/memoryExtractionService';
 import { maybeUpdateConversationSummary } from '@/lib/companion/conversations/summarizationService';
 
@@ -54,9 +54,9 @@ export async function POST(request) {
     }
 
     // When ending/switching from a previous conversation, extract any remaining durable memories
-    if (parsed.data.finalizeConversationId && getGeminiConfig().isConfigured) {
+    if (parsed.data.finalizeConversationId) {
       try {
-        const { ai, model } = createGeminiClient();
+        const aiSession = createAiSession({ mode: 'auto' });
         const { conversation: prevConv } = await getConversationById(
           auth.authedSupabase,
           auth.user.id,
@@ -65,16 +65,14 @@ export async function POST(request) {
         if (prevConv) {
           await Promise.all([
             maybeRunBatchedMemoryExtraction({
-              ai,
-              model,
+              aiSession,
               authedSupabase: auth.authedSupabase,
               userId: auth.user.id,
               conversation: prevConv,
               force: true,
             }),
             maybeUpdateConversationSummary({
-              ai,
-              model,
+              aiSession,
               authedSupabase: auth.authedSupabase,
               userId: auth.user.id,
               conversation: prevConv,

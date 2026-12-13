@@ -29,6 +29,8 @@ export default function LifeContextWorkspace() {
   const [activeTab, setActiveTab] = useState('facts'); // 'facts' | 'goals' | 'memories'
   const [schemaReady, setSchemaReady] = useState(true);
   const [loading, setLoading] = useState(true);
+  const [savingFact, setSavingFact] = useState(false);
+  const [syncingBrain, setSyncingBrain] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -123,8 +125,9 @@ export default function LifeContextWorkspace() {
   // --- Personal Facts Handlers ---
   const handleSaveFact = async (e) => {
     e.preventDefault();
-    if (!factDraft.title.trim() || !factDraft.content.trim()) return;
+    if (!factDraft.title.trim() || !factDraft.content.trim() || savingFact) return;
     setError('');
+    setSavingFact(true);
     try {
       const token = await getToken();
       const res = await fetch('/api/life-context', {
@@ -140,15 +143,50 @@ export default function LifeContextWorkspace() {
           content: factDraft.content.trim(),
           importance: Number(factDraft.importance) || 3,
           ai_accessible: factDraft.ai_accessible,
+          auto_format: true,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Could not save life context.');
       setFactDraft({ id: null, title: '', content: '', importance: 3, ai_accessible: true });
-      setNotice('Life context saved.');
+      const memCount = Array.isArray(data.syncedMemories) ? data.syncedMemories.length : 0;
+      setNotice(
+        memCount > 0
+          ? `Life context formatted & stored in Kia's memory (${memCount} memory item${memCount > 1 ? 's' : ''}).`
+          : 'Life context saved.'
+      );
       await loadAll();
     } catch (err) {
       setError(err?.message || 'Could not save fact.');
+    } finally {
+      setSavingFact(false);
+    }
+  };
+
+  const handleSyncAllToKia = async () => {
+    if (syncingBrain) return;
+    setError('');
+    setSyncingBrain(true);
+    try {
+      const token = await getToken();
+      const res = await fetch('/api/life-context/sync', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ autoFormat: true }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Sync failed.');
+      setNotice(
+        `Kia optimized ${data.processedCount || 0} context item(s) into ${data.memoryCount || 0} fast memories!`
+      );
+      await loadAll();
+    } catch (err) {
+      setError(err?.message || 'Could not sync life context to Kia.');
+    } finally {
+      setSyncingBrain(false);
     }
   };
 
@@ -454,10 +492,21 @@ export default function LifeContextWorkspace() {
               onSubmit={handleSaveFact}
               className="border-2 border-black rounded-2xl bg-white p-4 shadow-[4px_4px_0px_#000] space-y-3"
             >
+            <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <h2 className="text-sm font-black uppercase">{activeSectionMeta.label}</h2>
                 <p className="text-[11px] font-semibold text-black/60">{activeSectionMeta.hint}</p>
               </div>
+              <button
+                type="button"
+                onClick={handleSyncAllToKia}
+                disabled={syncingBrain || facts.length === 0}
+                className="inline-flex items-center gap-1.5 px-3 py-1 border-2 border-black rounded-xl bg-[#b9dcff] hover:bg-[#9ecbff] disabled:opacity-50 text-[11px] font-black uppercase shadow-[2px_2px_0px_#000]"
+              >
+                {syncingBrain ? <FiLoader className="w-3 h-3 animate-spin" /> : <FiCompass className="w-3 h-3" />}
+                {syncingBrain ? 'Optimizing…' : 'Sync & Format All to Kia'}
+              </button>
+            </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <input
@@ -530,10 +579,11 @@ export default function LifeContextWorkspace() {
                   )}
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-1 px-4 py-1.5 border-2 border-black rounded-xl bg-[#f5d34e] hover:bg-[#efc932] text-xs font-black uppercase shadow-[2px_2px_0px_#000]"
+                    disabled={savingFact}
+                    className="inline-flex items-center gap-1 px-4 py-1.5 border-2 border-black rounded-xl bg-[#f5d34e] hover:bg-[#efc932] disabled:opacity-50 text-xs font-black uppercase shadow-[2px_2px_0px_#000]"
                   >
-                    <FiPlus className="w-3.5 h-3.5" />
-                    {factDraft.id ? 'Update' : 'Add Fact'}
+                    {savingFact ? <FiLoader className="w-3.5 h-3.5 animate-spin" /> : <FiPlus className="w-3.5 h-3.5" />}
+                    {savingFact ? 'Saving & Distilling…' : factDraft.id ? 'Update' : 'Add Fact'}
                   </button>
                 </div>
               </div>
